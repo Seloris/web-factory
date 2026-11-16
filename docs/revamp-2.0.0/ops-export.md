@@ -607,10 +607,12 @@ Written atomically, only for a pending file with `waiting: true` and `waitUntil`
 { "stamp": "…", "answers": { "Which colour?": "Blue", "Which sizes?": ["S", "M"] } }
 { "stamp": "…", "behavior": "allow" }
 { "stamp": "…", "behavior": "deny", "message": "Pas maintenant." }
+{ "stamp": "…", "release": true }
 ```
 
 - **A question:** `answers` maps a question's text to an option's `label`, a free text, or for a multi-select an array of labels (joined `, ` by the hook) or the joined string. Keys that are no question are dropped. The hook returns `permissionDecision: "allow"` with `updatedInput`: the tool's input repeated, `questions` included, plus `answers` (Q1). No answer for any question: nothing is handed back, the dialog shows.
 - **A permission:** `behavior` `allow` or `deny`; `message` on a deny reaches the model as the tool's result (default `Denied from Selo Ops.`). An allow never overrides a matching deny rule (Q3).
+- **A release:** `release: true`, with neither `answers` nor `behavior`, for a question or a permission: the hook stops waiting at once, hands nothing back and removes both files, so Claude Code shows its own dialog (Selo Ops' « Répondre dans Claude Code »).
 - **The stamp:** an answer whose `stamp` is not the file's is ignored and the hook keeps waiting. A question already answered or replaced has no pending file any more: Selo Ops refuses the answer there.
 - **Unreadable** twice in a row (0.5 s apart), or a shape the hook cannot use: the hook gives up, the dialog shows.
 

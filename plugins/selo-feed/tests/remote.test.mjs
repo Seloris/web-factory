@@ -108,6 +108,21 @@ test("phone mode on: a permission is denied with its message", async () => {
   assert.deepEqual((await run).hookSpecificOutput.decision, { behavior: "deny", message: "pas maintenant" });
 });
 
+test("phone mode on: a release, a question's or a permission's, hands nothing back at once, the wait removed", async () => {
+  for (const event of [ask, perm]) {
+    const dir = tmp();
+    phone(dir);
+    const run = wait(event, { dir, pollMs: 10, waitMs: 5000 });
+    const p = await firstPending(dir);
+    answer(dir, p.stamp, { stamp: p.stamp, release: true });
+    const started = Date.now();
+    assert.equal(await run, null);
+    assert.ok(Date.now() - started < 1000);
+    assert.deepEqual(pendings(dir), []);
+    assert.deepEqual(readdirSync(join(dir, "answers")), []);
+  }
+});
+
 test("the deadline, an unreadable answer: nothing handed back, the wait removed", async () => {
   const dir = tmp();
   phone(dir);
