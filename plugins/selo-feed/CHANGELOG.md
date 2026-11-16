@@ -2,6 +2,17 @@
 
 Why each change to the ops export exists. Newest first. The export's history before this plugin is in `plugins/selo-flow/CHANGELOG.md` (2.0.0 to 2.0.3).
 
+## 2026-11-16 — selo-feed 3.1.0: questions and permissions answered from Selo Ops
+
+Selo Ops becomes the remote of Claude Code from the phone (its roadmap's work 3). Step 0 checked live that a `PreToolUse` hook on `AskUserQuestion` can give the answer back (`updatedInput`) and that a `PermissionRequest` hook can allow or deny. This is the plugin's side; Selo Ops shows and answers from the contract, `docs/revamp-2.0.0/ops-export.md` §9.
+
+- **`scripts/remote.mjs`**, a new hook on `PreToolUse` `AskUserQuestion` and on `PermissionRequest` (timeout 600 s, spinner « En attente de Selo Ops… »): writes the wait to `~/.claude/selo/pending/{stamp}.json`, its questions (text, header, options with descriptions, multi-select) or its permission (the tool and a readable line of its input: a command with what looks like a secret masked, a path, never a content).
+- **Waits only in phone mode** (`remote.json` with `phone: true`, written by Selo Ops): for `answers/{stamp}.json`, up to 570 s, then hands it to Claude Code (a question's `answers`, a permission's allow or deny). Mode off: the hook returns at once and the dialog shows as before.
+- **Never blocks:** the deadline, an error, an unreadable answer give silence and exit 0, and the dialog shows. An answer for another stamp is ignored.
+- **Cleaned** when it resolves: the answer, the deadline, a `PostToolUse` on `AskUserQuestion` (answered in the dialog), and the session's turn ends sweep what is over.
+
+Machines: `claude plugin update selo-feed@selo --scope user`, then a new session. Version 3.1.0.
+
 ## 2026-10-28 — selo-feed 3.0.3: a slow git never leaves a finished session at `working`
 
 The person (2026-10-28): in Selo Ops, a finished session of ELI-FR-KOOKIZ showed « En cours ». Its Stop hook took 5.8 s and was cancelled at the 5 s timeout, before it wrote anything. Replayed, the hook takes 1.7 s on that repository when the machine is quiet: about ten sequential git commands (`git log -2000` alone 0.9 s, the dirty-files list twice). With another git client busy on the same repository it crossed 5 s, and the 4.5 s self-exit cannot fire while a synchronous git runs.

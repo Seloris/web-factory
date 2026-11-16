@@ -15,6 +15,8 @@ Then a new session. A selo project must be on `selo` 2.1.0 or later first: an ol
 - `sessions/{sessionId}.json`: one per session, its runs (lane, step, phase at the end of each turn, proposed commit, recap (since 2.12.0 with its changelog entry), the turn's one-line status (since 2.13.0), commits, and since 2.2.0 what each consumed: tokens per kind, per model and per prompt, tools, skills), the session's token totals, the files it left uncommitted, whether it can be closed, and since 2.13.0 the session's recap. `selo: false` outside a selo project.
 - `projects/{rootKey}.json`: one per root (a worktree is a root): git counts, and in a selo project its manifest, pages, domains and blueprints.
 
+- `pending/{stamp}.json` (since 3.1.0): a question or a permission waiting on the person; Selo Ops answers it in `answers/{stamp}.json` while its phone mode (`remote.json`) is on. The contract is §9 of the export's doc.
+
 `node {plugin}/scripts/ops.mjs scan {root}` rescans a root with no session open.
 
 ## What it shows (2.14.0)
@@ -28,12 +30,15 @@ Nothing of it reaches the model: Claude Code draws it from the export's files.
 
 ```
 hooks/hooks.json    every hook runs scripts/ops.mjs hook: silent, exit 0, gives up after 4.5 s;
+                    a question, a permission and the turn's ends also run scripts/remote.mjs (since 3.1.0);
                     "modules" loads hooks/register.tsx, the band and the pane
 hooks/register.tsx, helper.tsx, svg.ts
                     the band and the pane (helper: the Plans tab; svg: their drawings)
 types/index.d.ts    the module's state, as Claude Code checks it
 scripts/ops.mjs     the export
 scripts/usage.mjs   a run's usage, read from its slice of the transcript
+scripts/remote.mjs  questions and permissions answered from Selo Ops: waits only in phone mode,
+                    up to 570 s; any failure gives the normal dialog (ops-export.md §9)
 scripts/manifest.mjs, spec-check.mjs, commit-hook.mjs, slots.mjs
                     byte-identical copies of the selo plugin's: selo is the source
 tests/              node --test (*.test.mjs); shared.test.mjs fails when a copy differs from its source;

@@ -17,6 +17,9 @@ What the `selo` plugin writes for **Selo Ops**, the dashboard that replaces Clau
 ~/.claude/selo/
   projects/{rootKey}.json     one per project root (a worktree is a root), §4
   sessions/{sessionId}.json   one per session that ran a hook, §5 (a plain root too since selo-ops 1.0.0: ops-plugin.md §3)
+  pending/{stamp}.json        one per question or permission waiting on the person, §9 (selo-feed 3.1.0)
+  answers/{stamp}.json        written by Selo Ops: the answer to that wait, §9
+  remote.json                 written by Selo Ops: the phone mode, §9
 ```
 
 Read, not written: `{repo}/selo/slots/{n}.json`, the app's runs, one per slot, written by `run.mjs` (proposal §4.8). Selo Ops joins a session to its run by `root`; `repo` (the git common dir) says where to look.
@@ -39,10 +42,14 @@ Read, not written: `{repo}/selo/slots/{n}.json`, the app's runs, one per slot, w
 | `Stop` | | Classifies `last_assistant_message` (§5.3): `awaiting-commit` with the message of its closing code block, `job-done` with the footer's recap, `awaiting-answer`, else `turn-ended`. Copies `background_tasks`, computes `dirtyFiles` and `close` (§5.5), and the session's `recap` (§5.7). Sets `model` and `context` from the transcript's last assistant message (`context.baseline` from its first one, once). A main run still `free` that called no tool is first read for a short command, as at `PreToolUse` (selo-ops 2.5.0). Sets the current main run's `usage` from its slice (`transcriptFrom` to the end), `settled: false` (§5.6). Rescans the project. |
 | `StopFailure` | | An API error ended the turn: phase `stopped`, `error` set. |
 | `SessionEnd` | | `status: ended`; a run still `working` becomes `stopped`. Settles the current main run's `usage` (§5.6). Sets the session's `recap`, `final: true` (§5.7). |
+| `PreToolUse` | `AskUserQuestion` | `remote.mjs` (selo-feed 3.1.0): writes the question to `pending/`; in phone mode, waits for its answer and hands it to Claude Code (§9). |
+| `PermissionRequest` | any tool | `remote.mjs`: the same for a permission prompt (§9). |
+| `PostToolUse` | `AskUserQuestion` | `remote.mjs`: removes the session's questions that are over (answered in the dialog, §9). |
+| `UserPromptSubmit`, `Stop`, `StopFailure`, `SessionEnd` | | `remote.mjs` too, beside `ops.mjs`: removes the session's waits that are over (§9). |
 
 Every hook also copies the input's `permission_mode` and `effort.level`, when present, to the session file: the latest value wins.
 
-A hook that is not in a selo project (no `selo.yaml` up the tree) exits at once. A hook never blocks, never prints to the agent except the commit hook's warnings, and gives up after 5 s. Interrupted sessions are not guessed by age any more: Selo Ops has the pid file, and a session file `live` whose pid is gone is `interrupted` for it (one rule, in one place).
+A hook that is not in a selo project (no `selo.yaml` up the tree) exits at once. A hook never blocks, never prints to the agent except the commit hook's warnings, and gives up after 5 s. Since selo-feed 3.1.0 the two waiting hooks of `remote.mjs` are the exception (§9): in phone mode they wait up to 570 s and print the answer Selo Ops gave; they still never block, since a deadline, an error or an unreadable file gives the normal dialog. Interrupted sessions are not guessed by age any more: Selo Ops has the pid file, and a session file `live` whose pid is gone is `interrupted` for it (one rule, in one place).
 
 **A turn the person interrupts (Esc) fires no `Stop`** (Claude Code's hooks reference: Stop "does not run if the stoppage occurred due to a user interrupt"). The phase stays `working`; Selo Ops reads `working` with Claude Code's status `idle` as `interrupted-turn` (§6). The next prompt opens or resumes a run as usual.
 
@@ -543,3 +550,80 @@ Built by the export from what the runs already hold: no model call, no hook that
 30. **The breakdown** → The export carries raw figures only (decision 23): `usage.sizes`, the characters each group added, on main runs and summed in the session, and `context.baseline`. The weighted estimate is Selo Ops' own. A session file written before keeps no `sizes` on its earlier runs.
 31. **Flow, skill and trail** (selo-ops 2.5.0) → `lane` mixed how the work is driven with the skill running, and `step` a skill's name with a build's position; a session started with the short `/fastlane …` was exported `free` (`parsePrompt` matched `/selo:` only, and a skill loaded as a command fires no Skill tool). The hook now computes everything and Selo Ops reads properties: `flow` (set by the run's first lane skill, then fixed), `skill` (the one running now), `step` (build positions only), `substep`, and `trail`, their dated history (50 entries, `trailCut`). One map, `SKILLS` in `ops.mjs`, says which skill is a lane and its flow. A short command is read from the run's first transcript rows at its first tool call (the `PreToolUse` matcher is now every tool; any other call leaves on the session file, without the lock) or at its `Stop`: `<command-name>/selo:{name}</command-name>`, or `/{name}` whose next row's `Base directory for this skill:` is the selo plugin's `…/selo/{version}/skills/{name}`, so a project's own `.claude/skills/fastlane` and another plugin's `/review` stay `free`. A tool skill has no end event: it replaces the lane's skill until the run's next mark or its done footer. `lane` stays one version for older readers.
 32. **Mockup and iterate** (selo-ops 2.6.0 and 2.7.0) → selo 2.4.0 adds `/selo:mockup`, a tool skill (`SKILLS`), and the fastlane's ` — iterate`. Each turn of either loop ends on the bare question `Autre chose, ou on valide ?`, so the run reads `awaiting-answer` (§5.3); a validated mockup ends with a footer of `Next:` lines only. The iterate mode is a field, `mode`, not a flow: the run is a fastlane, and its end is the fastlane's. It is read from the whole prompt because `request` keeps 200 characters, which a long request's ` — iterate` falls past. Selo Ops tells the loop from the end by the substep: null or `code` in the loop, `tests` onward at the validation.
+
+## 9. Questions and permissions from Selo Ops (selo-feed 3.1.0)
+
+Work 3 of Selo Ops' remote roadmap (`selo-ops/.planning/roadmap-remote.md`, step 0, Q1 to Q3): a question asked through Claude Code's dialog (`AskUserQuestion`) and a permission prompt are written to the export, and Selo Ops may answer them. `scripts/remote.mjs`, its hooks in `hooks/hooks.json`, tests in `tests/remote.test.mjs`. This section is the contract Selo Ops builds on.
+
+### 9.1 The phone mode: `remote.json` (written by Selo Ops)
+
+```json
+{ "schemaVersion": 1, "phone": true, "at": "2026-11-16T10:00:00.000Z" }
+```
+
+- **On** only when the file parses and `phone` is `true`. Absent, unreadable, or anything else: off. `at` is Selo Ops' own (when it was set); the hook does not read it.
+- **Off:** the hook writes the wait read-only and returns at once; Claude Code shows its dialog as usual. Selo Ops shows the question or the permission without buttons.
+- **On:** the hook writes the wait and waits for its answer; Claude Code shows no dialog meanwhile, only the spinner « En attente de Selo Ops… » (`statusMessage`). The hook reads the file again every 0.5 s: turned off during a wait, the wait becomes read-only (`waiting: false`, `waitUntil: null`) and the dialog shows.
+- Selo Ops writes it atomically (a temp file, then a rename), as the export does (§1.6). One file for the machine: every session of every project follows it.
+
+### 9.2 The wait: `pending/{stamp}.json` (written by the hook)
+
+```ts
+type Pending = {
+  schemaVersion: 1
+  /** Unique per wait (a UUID), the file's name too. An answer is tied to it. */
+  stamp: string
+  kind: 'question' | 'permission'
+  sessionId: string
+  /** Set when a subagent asked (from the hook input's `agent_id`). */
+  agentId: string | null
+  cwd: string | null
+  /** When the wait started (ISO). */
+  at: string
+  /** True while the hook waits for an answer (phone mode on); false: read-only, the dialog shows. */
+  waiting: boolean
+  /** When the hook stops waiting (ISO), 570 s after `at`; null when not waiting. An answer after it is not read. */
+  waitUntil: string | null
+  /** kind 'question': the dialog's questions, as Claude Code gave them (1 to 4). */
+  questions?: { question: string; header: string | null; options: { label: string; description: string | null }[]; multiSelect: boolean }[]
+  /** kind 'permission': the tool and a readable line of its input. */
+  toolName?: string
+  /** The command (Bash, PowerShell), the path (file tools), the URL, `{pattern} in {path}`, else `{tool}({input keys})`.
+   *  Never a file's content, never the whole input, never the environment; what looks like a secret is masked
+   *  (`TOKEN=***`, `--password ***`, `Bearer ***`); 2000 characters at most. */
+  summary?: string
+  /** Bash's `description` of the command, when it has one. */
+  description?: string | null
+}
+```
+
+A permission reaches the hook only when the session's mode would prompt (Q3: in `auto` mode a command allowed without a prompt fires no hook). A `PermissionRequest` for `AskUserQuestion` itself is skipped: the question is its `PreToolUse`'s.
+
+### 9.3 The answer: `answers/{stamp}.json` (written by Selo Ops)
+
+Written atomically, only for a pending file with `waiting: true` and `waitUntil` not past, named after its stamp and repeating it:
+
+```json
+{ "stamp": "…", "answers": { "Which colour?": "Blue", "Which sizes?": ["S", "M"] } }
+{ "stamp": "…", "behavior": "allow" }
+{ "stamp": "…", "behavior": "deny", "message": "Pas maintenant." }
+```
+
+- **A question:** `answers` maps a question's text to an option's `label`, a free text, or for a multi-select an array of labels (joined `, ` by the hook) or the joined string. Keys that are no question are dropped. The hook returns `permissionDecision: "allow"` with `updatedInput`: the tool's input repeated, `questions` included, plus `answers` (Q1). No answer for any question: nothing is handed back, the dialog shows.
+- **A permission:** `behavior` `allow` or `deny`; `message` on a deny reaches the model as the tool's result (default `Denied from Selo Ops.`). An allow never overrides a matching deny rule (Q3).
+- **The stamp:** an answer whose `stamp` is not the file's is ignored and the hook keeps waiting. A question already answered or replaced has no pending file any more: Selo Ops refuses the answer there.
+- **Unreadable** twice in a row (0.5 s apart), or a shape the hook cannot use: the hook gives up, the dialog shows.
+
+### 9.4 When a wait goes
+
+- **Answered** through Selo Ops: the hook removes `pending/{stamp}.json` and `answers/{stamp}.json` once it has read the answer.
+- **The deadline** (570 s, under the hook's 600 s `timeout`; the process exits at 590 s whatever happens) or **an error**: the hook removes both files, prints nothing and exits 0: the dialog shows (Q2). Selo Ops then reads Claude Code's own state for the question (Q7, read-only).
+- **Answered in the dialog:** `PostToolUse` on `AskUserQuestion` removes the session's read-only questions.
+- **A turn's end and a new prompt** (`UserPromptSubmit`, `Stop`, `StopFailure`, `SessionEnd`): the session's read-only waits go, and a waiting one past its `waitUntil` (its hook was killed). A waiting one still in time stays: a background subagent may wait past the main turn's end. An answer file with no pending file goes too.
+- A read-only permission stays until the turn's end: nothing fires when the person answers its dialog. Selo Ops shows it only while Claude Code says the session waits (`awaitingAnswer`).
+
+### 9.5 Decisions (2026-11-16)
+
+33. **A separate script** → `remote.mjs`, not `ops.mjs`: `ops.mjs` exits at 4.5 s, a wait lasts minutes. It imports `opsDir` and `writeJson` from `ops.mjs`, so both write under the same folder (`SELO_OPS_DIR`), atomically.
+34. **The phone mode, not a short wait** → Without the mode, a hook that waited would hide the dialog of every session at the PC. With it off, nothing changes at the PC but the read-only view in Selo Ops.
+35. **Never blocks** → Every failure is silence and exit 0 (`session` BR-23 on Selo Ops' side: a stop hook once timed out). The waiting hooks' `timeout` is 600 s, the default of a command hook.
