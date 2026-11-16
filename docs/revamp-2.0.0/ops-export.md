@@ -601,7 +601,7 @@ A permission reaches the hook only when the session's mode would prompt (Q3: in 
 
 ### 9.3 The answer: `answers/{stamp}.json` (written by Selo Ops)
 
-Written atomically, only for a pending file with `waiting: true` and `waitUntil` not past, named after its stamp and repeating it:
+Written atomically, only for a pending file with `waiting: true` and `waitUntil` not past, named after its stamp and repeating it. The temp file of the atomic write must not end in `.json` (`{stamp}.json.tmp`, or outside `answers/`): the sweep (§9.4) removes any `answers/*.json` with no pending file.
 
 ```json
 { "stamp": "…", "answers": { "Which colour?": "Blue", "Which sizes?": ["S", "M"] } }
@@ -619,7 +619,7 @@ Written atomically, only for a pending file with `waiting: true` and `waitUntil`
 - **Answered** through Selo Ops: the hook removes `pending/{stamp}.json` and `answers/{stamp}.json` once it has read the answer.
 - **The deadline** (570 s, under the hook's 600 s `timeout`; the process exits at 590 s whatever happens) or **an error**: the hook removes both files, prints nothing and exits 0: the dialog shows (Q2). Selo Ops then reads Claude Code's own state for the question (Q7, read-only).
 - **Answered in the dialog:** `PostToolUse` on `AskUserQuestion` removes the session's read-only questions.
-- **A turn's end and a new prompt** (`UserPromptSubmit`, `Stop`, `StopFailure`, `SessionEnd`): the session's read-only waits go, and a waiting one past its `waitUntil` (its hook was killed). A waiting one still in time stays: a background subagent may wait past the main turn's end. An answer file with no pending file goes too.
+- **A turn's end and a new prompt** (`UserPromptSubmit`, `Stop`, `StopFailure`, `SessionEnd`): the session's read-only waits go, and a waiting one past its `waitUntil` (its hook was killed). A waiting one still in time stays: a background subagent may wait past the main turn's end. At `SessionEnd` every wait of the session goes, waiting or not. An answer file with no pending file goes too.
 - A read-only permission stays until the turn's end: nothing fires when the person answers its dialog. Selo Ops shows it only while Claude Code says the session waits (`awaitingAnswer`).
 
 ### 9.5 Decisions (2026-11-16)

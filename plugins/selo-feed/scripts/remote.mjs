@@ -148,7 +148,8 @@ const filesIn = (dir) => {
 };
 
 // The session's waits that are over: read-only ones, and waiting ones past their deadline (a hook killed). A waiting
-// one still in time is kept: a background subagent may wait past the main turn's end. Answers with no wait go too.
+// one still in time is kept: a background subagent may wait past the main turn's end; at SessionEnd, every one goes.
+// Answers with no wait go too.
 export function sweep(e, { dir = opsDir(), now = Date.now() } = {}) {
   const ev = e?.hook_event_name;
   const questionsOnly = ev === "PostToolUse" && e.tool_name === "AskUserQuestion";
@@ -157,7 +158,7 @@ export function sweep(e, { dir = opsDir(), now = Date.now() } = {}) {
   for (const f of filesIn(pending)) {
     const p = readJson(join(pending, f));
     if (!p || p.sessionId !== e.session_id || (questionsOnly && p.kind !== "question")) continue;
-    if (!p.waiting || !(Date.parse(p.waitUntil) > now)) rmSync(join(pending, f), { force: true });
+    if (ev === "SessionEnd" || !p.waiting || !(Date.parse(p.waitUntil) > now)) rmSync(join(pending, f), { force: true });
   }
   const answers = join(dir, "answers");
   for (const f of filesIn(answers)) if (!existsSync(join(pending, f))) rmSync(join(answers, f), { force: true });

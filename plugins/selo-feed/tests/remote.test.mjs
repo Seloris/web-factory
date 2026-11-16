@@ -151,6 +151,9 @@ test("sweep: the session's waits that are over go, a live wait and other session
   assert.equal(pendings(dir).length, 4);
   sweep({ hook_event_name: "Stop", session_id: "s1" }, { dir });
   assert.deepEqual(pendings(dir).sort(), ["other.json", "p-live.json"]);
+  // The session is over: no hook of it waits any more.
+  sweep({ hook_event_name: "SessionEnd", session_id: "s1" }, { dir });
+  assert.deepEqual(pendings(dir), ["other.json"]);
 });
 
 const runHook = (dir, input) =>
