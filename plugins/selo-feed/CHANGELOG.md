@@ -2,6 +2,13 @@
 
 Why each change to the ops export exists. Newest first. The export's history before this plugin is in `plugins/selo-flow/CHANGELOG.md` (2.0.0 to 2.0.3).
 
+## 2026-11-17 — selo-feed 3.4.0: a `pilot` run under `SELO_PILOT=auto` is an orchestrator
+
+selo-flow 3.2.0 lets the person's `SELO_PILOT=auto` stand for ` --autonomous` on every `pilot` run. The export read the mode from the prompt's suffix alone, so such a run was not seen as an orchestrator and did not take its subagents' skill and step.
+
+- **`parsePrompt`**: `mode: "autonomous"` for a `pilot` prompt when the hook's environment has `SELO_PILOT=auto` (the same `env` block the skill reads). Other skills, and the schema version: unchanged.
+- Contract: `docs/revamp-2.0.0/ops-export.md`, `mode`.
+
 ## 2026-11-17 — selo-feed 3.3.0: the next-step box's question and buttons reach Selo Ops
 
 The person (2026-11-17): Claude Code's desktop app asked « Je commite les deux blueprints et la maquette ? » with its buttons, while Selo Ops showed only « Commit proposé » and the message. The hook kept the `wrap_up` box's `ask`, but a commit block as the turn's last text came first in §5.3 and set `question: null`; the buttons were never kept.

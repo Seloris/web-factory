@@ -310,7 +310,7 @@ export function stripWrappers(prompt) {
 }
 
 // §5.2: the run a prompt opens. `root` resolves a blueprint path to read its Progress; a plain root (`selo` false) opens `free` runs only.
-export function parsePrompt(prompt, root, selo = true) {
+export function parsePrompt(prompt, root, selo = true, env = process.env) {
   const clean = stripWrappers(prompt);
   const m = /^\s*\/selo(?:-flow)?:([\w-]+)\b\s*([\s\S]*)$/.exec(clean);
   const skill = selo && m && skillOf(m[1]) ? m[1] : null;
@@ -320,8 +320,8 @@ export function parsePrompt(prompt, root, selo = true) {
   const file = /(\S*\.planning\/blueprints\/[^\s/]+\.md)/.exec(slash(rest))?.[1] ?? null;
   const text = file && root && existsSync(resolve(root, file)) ? readFileSync(resolve(root, file), "utf8") : null;
   const stage = /(?:—|--)\s*stage\s+(\d+)/.exec(rest)?.[1];
-  // `mode`: read from the whole text, before `request` is cut at 200 characters; the prompt's suffix, as it says it: `--{name}`, or the old ` — {name}`.
-  const mode = skill === "fastlane" && /(?:—|--)\s*iterate\b/.test(rest) ? "iterate" : skill && /(?:—|--)\s*autonomous\b/.test(rest) ? "autonomous" : null;
+  // `mode`: read from the whole text, before `request` is cut at 200 characters; the prompt's suffix, as it says it: `--{name}`, or the old ` — {name}`. `pilot` is autonomous too under the person's SELO_PILOT=auto (selo-flow's scripts/settings.mjs).
+  const mode = skill === "fastlane" && /(?:—|--)\s*iterate\b/.test(rest) ? "iterate" : skill && (/(?:—|--)\s*autonomous\b/.test(rest) || (skill === "pilot" && env.SELO_PILOT === "auto")) ? "autonomous" : null;
   const run = { lane, flow: skillOf(skill)?.flow ?? "free", skill, mode, request: rest.slice(0, 200), blueprint: file ? basename(file, ".md") : null, step: null, lastStep: null };
   if (skill === "build") Object.assign(run, { step: stage ? `stage:${stage}` : text ? stepOf(text) : "stage:1", lastStep: stage ? `stage:${stage}` : null });
   else if (skill === "pilot") run.step = file ? (text ? stepOf(text) : "stage:1") : null;

@@ -244,7 +244,8 @@ type Run = {
   /**
    * The prompt's suffix, as it says it: `iterate` when a fastlane's prompt carries ` — iterate` (a loop of changes, no test, review or commit until
    * the person validates; the fastlane's end follows, from its `tests` mark on); `autonomous` when a selo skill's prompt carries ` — autonomous`
-   * (a `pilot` run: the orchestrator; a subagent's step: run with no question); else null. Read from the whole prompt, before `request` is cut;
+   * (a `pilot` run: the orchestrator; a subagent's step: run with no question), or a `pilot` prompt under the person's `SELO_PILOT=auto`
+   * (selo-feed 3.4.0: the hook's own environment); else null. Read from the whole prompt, before `request` is cut;
    * set with the run's first skill that carries one, then fixed. Added by selo-ops 2.7.0; `autonomous` by 2.8.0.
    */
   mode: 'iterate' | 'autonomous' | null

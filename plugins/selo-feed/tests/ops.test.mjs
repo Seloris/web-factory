@@ -43,7 +43,10 @@ test("parsePrompt opens the run of §5.2", () => {
   assert.equal(parsePrompt("/selo-flow:build .planning/blueprints/x.md").blueprint, "x");
   assert.equal(parsePrompt("/selo-flow:pilot due dates").step, null);
   // The prompt as it says it: `pilot`, autonomous only with the suffix; the old `/selo:autopilot` is no selo skill.
-  assert.deepEqual(["flow", "skill", "mode"].map((k) => parsePrompt("/selo-flow:pilot due dates")[k]), ["pilot", "pilot", null]);
+  assert.deepEqual(["flow", "skill", "mode"].map((k) => parsePrompt("/selo-flow:pilot due dates", undefined, true, {})[k]), ["pilot", "pilot", null]);
+  // The person's SELO_PILOT=auto: `pilot` is autonomous without the suffix; another skill is not.
+  assert.equal(parsePrompt("/selo-flow:pilot due dates", undefined, true, { SELO_PILOT: "auto" }).mode, "autonomous");
+  assert.equal(parsePrompt("/selo-flow:fastlane due dates", undefined, true, { SELO_PILOT: "auto" }).mode, null);
   assert.deepEqual(["flow", "skill", "mode"].map((k) => parsePrompt("/selo-flow:pilot due dates --fastlane --autonomous")[k]), ["pilot", "pilot", "autonomous"]);
   assert.equal(parsePrompt("/selo-flow:fastlane add a filter --autonomous").mode, "autonomous");
   assert.equal(parsePrompt("/selo-flow:fastlane add a filter --iterate").mode, "iterate");
