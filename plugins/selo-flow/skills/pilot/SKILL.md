@@ -46,7 +46,7 @@ A behaviour question the drawing raised is passed on with the request to the lan
 ## Interactive mode
 
 1. **Place the request**, as the rules' **Three lanes** says, from what this session reads itself (no `Explore` subagent: the lane reads the same files right after): the manifest, the page specs and domain sheets the request touches, any new page, entity or business rule it needs.
-   - **Fastlane** when it touches one page or one component **and** adds no page, entity or business rule.
+   - **Fastlane** when it adds no page, entity or business rule **and** stays on one page: every component behind that page (an api and its front together), its domain sheets, and changes to its existing FRs and BRs count with it.
    - **Blueprint** otherwise.
 2. **Say the lane** in one line: the lane, its exact prompt (`/selo-flow:fastlane {request}`, `/selo-flow:blueprint {request}`, `/selo-flow:build {blueprint}`), and why. Having typed `/selo-flow:pilot` is the yes on the lane: no question.
 3. **Run the lane**: call its skill with the Skill tool (`selo-flow:fastlane`, `selo-flow:blueprint` or `selo-flow:build`, the prompt of step 2 as its args, plus ` --mockup {file}`, ` --no-browser` and ` --worktree {name}` when given), never by reading its `SKILL.md` alone: Selo Ops sees the lane through that call. Then follow it as if the person had typed that prompt: its questions, its yeses (the blueprint's one yes, the fastlane's commit yes on `baseBranch`), its landing in a worktree, its done footer and `Next:` lines.
@@ -69,7 +69,7 @@ A dirty working tree is not a blocker (**Where commits go**).
 
 On a free request with no lane forced, spawn one `Explore` subagent (`models.explorer`, description `explorer · lane {short request}`), read-only: the pages, domain sheets and components touched, any new page, entity or business rule. Then, as the rules' **Three lanes** says:
 
-- **Fastlane** when it touches one page or one component **and** adds no page, entity or business rule.
+- **Fastlane** when it adds no page, entity or business rule **and** stays on one page: every component behind that page (an api and its front together), its domain sheets, and changes to its existing FRs and BRs count with it.
 - **Blueprint** otherwise.
 
 Its reason, in one line, opens the report.

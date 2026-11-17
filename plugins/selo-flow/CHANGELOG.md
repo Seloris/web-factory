@@ -2,6 +2,16 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-17 — selo-flow 3.3.0: the fastlane takes a page across its components
+
+The person (2026-11-17) found the blueprint lane slow on small changes. On selo-ops that day, 52 autonomous `pilot` runs: the fastlane took about 12 minutes (median), the blueprint lane about 25 (5 for the blueprint, 20 for the build); with one code commit each, 9 against 29. The blueprint lane's fixed cost (the blueprint's subagent and commit, a fresh subagent per stage, the spec merge) went to small changes: a pin, a name, a badge, a fix, sent there because they touched the api and the web of one page, or changed an existing business rule.
+
+- **The fastlane** now takes a change on one page across every component behind it (an api and its front together), its domain sheets included, and a change to an existing FR or BR. It already chained several components, one commit each.
+- **The blueprint** stays for a new page, a new entity, a new business rule, or several pages. A fastlane that meets one still stops before its commit.
+- `rules.md` (**Three lanes**), `pilot` (both lane choices), `fastlane`'s description, the cheatsheet and the project `CLAUDE.md` template say it.
+
+Projects: `claude plugin update selo-flow@selo --scope project`, then a new session. Version 3.3.0.
+
 ## 2026-11-17 — selo-flow 3.2.0: one request, one session, the work on the base branch
 
 The person (2026-11-17) wanted one session per subject: it calls each step (a mockup, a blueprint from it, the build, a fastlane) as a sub-session, chains them, and ends with the work on the base branch, with no commit to approve and no review to do. `pilot --autonomous` already was that orchestrator, but only Selo Ops' new-session page could turn it on, a mockup had to be drawn and validated in another run, and a worktree's landing always asked its yes.

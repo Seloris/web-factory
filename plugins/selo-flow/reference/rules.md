@@ -18,8 +18,8 @@ Run `node ${CLAUDE_PLUGIN_ROOT}/scripts/manifest.mjs` from the root and read the
 
 | Lane | When | Prompt |
 |---|---|---|
-| **Fastlane** | One page or one component, no new entity or business rule | `/selo-flow:fastlane {request}` |
-| **Blueprint** | A new page, a new entity or rule, several pages | `/selo-flow:blueprint {request}`, then `/selo-flow:build {blueprint}` |
+| **Fastlane** | One page, every component behind it (an api and its front together), no new page, entity or business rule; changing an existing FR or BR is a fastlane | `/selo-flow:fastlane {request}` |
+| **Blueprint** | A new page, a new entity or business rule, several pages | `/selo-flow:blueprint {request}`, then `/selo-flow:build {blueprint}` |
 | **Pilot** | selo picks the lane; ` --autonomous`: the person leaves | `/selo-flow:pilot {request \| blueprint}`, `/selo-flow:pilot {request} --mockup [{file}]` |
 
 **Arguments.** A word that changes what a command does is a plain word right after it, a subcommand (`/selo-flow:setup update`, `/selo-flow:review blueprint {file}`, `/selo-flow:run web demo`). An option that changes how it does it is `--{name}` at the end of the prompt, after the request (`--autonomous`, `--no-browser`, `--mockup {file}`, `--stage 2`, `--worktree [{name}]`: **Choosing the checkout**); a two-word name takes a hyphen. The old form ` — {name}` (an em dash, two-word names with a space: ` — no browser`) is read the same, so a prompt written by Selo Ops or a session before 2.12.0 still works; a skill writes `--{name}`. Each skill's `argument-hint` shows its arguments after its name; a new subcommand or option updates it in the same change.

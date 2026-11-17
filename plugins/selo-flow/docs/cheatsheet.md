@@ -31,7 +31,7 @@ Sessions open at the project's root (or at a worktree of it) with the plugin loa
 ```mermaid
 flowchart TD
     request([Request])
-    lane{One page or one component,<br/>no new page, entity or rule?}
+    lane{One page, any of its components,<br/>no new page, entity or rule?}
     request --> lane
     lane -- "yes" --> fast["/selo-flow:fastlane {request}<br/><i>code test-first, spec delta in the same commit</i>"]
     lane -- "no" --> bp["/selo-flow:blueprint {request}<br/><i>grill, delta + decisions + stages, ONE yes, one commit</i>"]
@@ -75,7 +75,7 @@ The page's code is read, then each component touched: tests first, build + full 
 /selo-flow:pilot Add a due date to todos
 ```
 
-The session places the request (one page or one component, no new page, entity or rule: the fastlane; else the blueprint), says the lane and its prompt in one line, then runs it here: the blueprint's grill and one yes, or the fastlane's commit yes. Typing `/selo-flow:pilot` is the yes on the lane. To force a lane, type that lane's command. ` --mockup .planning/mockups/{file}`: built from a validated mockup, passed to the lane picked; a file without the validated meta stops.
+The session places the request (one page, every component behind it, no new page, entity or business rule, existing FRs and BRs changed at will: the fastlane; else the blueprint), says the lane and its prompt in one line, then runs it here: the blueprint's grill and one yes, or the fastlane's commit yes. Typing `/selo-flow:pilot` is the yes on the lane. To force a lane, type that lane's command. ` --mockup .planning/mockups/{file}`: built from a validated mockup, passed to the lane picked; a file without the validated meta stops.
 
 ` --autonomous`, added by Selo Ops' « Autonome » box (never typed; your `SELO_PILOT=auto` stands for it on every `pilot` run): every question takes its recommended answer, listed as Business decisions (at most five, first in the report) and Technical defaults. Needs the `auto` or `acceptEdits` permission mode with the components' commands allowed. Stops on a real blocker only; `/selo-flow:pilot {blueprint} --autonomous` resumes at its Progress.
 
