@@ -1,7 +1,7 @@
 ---
 name: mockup
 description: "Mock up a change of a front before any code: one static, self-contained HTML file under .planning/mockups/, drawn with the front's skin (its tokens and recipes inlined), one plate per state and width; shown as an Artifact when the session can publish one, else in the browser pane; iterated with the person until they validate it, then marked validated in the file (a selo-flow:mockup meta); on the base branch never committed here: the lane that builds it (--mockup {file} on fastlane, blueprint or pilot) commits it with its work; in a worktree (--worktree [name] draws it in a new or an existing one) committed on its branch at once. Use when the person wants to see a change before it is coded, asks for a mockup, a maquette, a sketch of a screen, or to compare layouts."
-argument-hint: "{request} [--worktree [{name}]] | revise {file}: {changes}"
+argument-hint: "{request} [--worktree [{name}]] [--relay] | revise {file}: {changes}"
 ---
 
 # Mockup first
@@ -12,7 +12,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/reference/rules.md` first, then the manifest, then t
 
 ## Input
 
-`/selo-flow:mockup {request}`, optionally ending with ` --worktree [{name}]` (the rules' **Choosing the checkout**: a new worktree, or the existing one of that name, entered before step 1 and said in one line `Worktree {name} · branch {branch} · slot …`; the mockup is then drawn, and committed, there), or `/selo-flow:mockup revise {file}: {changes}` to resume one (go to step 5; a file missing from this checkout was drawn in another: say so and stop, naming the worktrees that hold it when `git worktree list` and a `git -C {path} log -- {file}` find one). Never in autonomous mode: it needs the person's eye.
+`/selo-flow:mockup {request}`, optionally ending with ` --worktree [{name}]` (the rules' **Choosing the checkout**: a new worktree, or the existing one of that name, entered before step 1 and said in one line `Worktree {name} · branch {branch} · slot …`; the mockup is then drawn, and committed, there), or `/selo-flow:mockup revise {file}: {changes}` to resume one (go to step 5; a file missing from this checkout was drawn in another: say so and stop, naming the worktrees that hold it when `git worktree list` and a `git -C {path} log -- {file}` find one). It needs the person's eye: never ` --autonomous`. Under `pilot`'s autonomous mode it runs as a subagent with ` --relay` (**Relayed** below): the orchestrator shows the file and carries the person's words.
 
 ## Procedure
 
@@ -26,6 +26,15 @@ Read `${CLAUDE_PLUGIN_ROOT}/reference/rules.md` first, then the manifest, then t
 4. **Show it.** Publish it as an Artifact when the session has the Artifact tool (private; each iteration republishes the same file, same URL), else open it in the browser pane. The skin is the design: an artifact design guidance never restyles the mockup; it may add what the Artifact needs around it (a `<title>`, the viewport meta, the skin's dark values repeated under the theme selector the Artifact uses). Two layouts in doubt: both as plates of the same file, or side by side in an inline widget, for the person to pick. Say in a few lines what differs from the page today, the states drawn, and the behaviour questions the drawing raised (a rule, a new data): they go to the lane, the spec is not touched here.
 5. **Iterate** with targeted `Edit`s, then show it again. A mockup that carries the validated mark (`revise {file}`, or a change asked after step 6) loses it first: remove the `selo-flow:mockup` meta before the first edit. Each turn ends the same way: the turn's last line is the question `Autre chose, ou on valide ?` (in `language.chat`, bare, ending with `?`: Selo Ops reads it as a question), its `Status:` line right above it (the rules' **End of turn**), never a footer; a next-step box may carry the same question, the line stays in the text. A plate that drifts from the skin (a colour, a size outside the tokens) is fixed, never kept.
 6. **Validated** (the person says so): write the validated mark, the rules' **Mockup first**: `<meta name="selo:mockup" content="validated">` on the line right after the `<title>`, never earlier in the loop. On `baseBranch` the file stays uncommitted, so the lane runs in this checkout (a lane in another worktree does not find it). In a worktree it is committed on the branch at once, without a question (the rules' **Where commits go**, the worktree variant): `git add {file} && git commit --only -m "docs({page}): mockup — {name}" -m "Spec: none (mockup)" -- {file}`, the page's slug as scope (`app` for the shell), so any session that enters the worktree finds it; a re-validation after `revise` commits again, same subject; the landing's squash carries them. End with the done footer (the commit line in a worktree), its recap line and one `Next:` line: `pilot` picks the lane (the rules' **The next steps**), never ` --autonomous` since a mockup is drawn with the person: ``Next: {Build it, the browser test compared with the mockup, in language.chat} · `/selo-flow:pilot {request} --mockup .planning/mockups/{file}` ``; in a worktree, ` --worktree {name}` after the mockup and the worktree with its slot in the summary (``Next: {Build it in the worktree due-date (slot 2), in language.chat} · `/selo-flow:pilot {request} --mockup .planning/mockups/{file} --worktree due-date` ``). Dropped: delete the file and say so.
+
+## Relayed
+
+The prompt ends with ` --relay` (sent by `pilot`'s **Mockup step**): a subagent draws, the orchestrator stands between it and the person. As the procedure above, except:
+
+- No question: the front, a layout in doubt (both as plates), anything else takes its recommended answer, said in the report.
+- Step 4 shows nothing: the report gives the file's path, what differs from the page today, the states drawn and the behaviour questions, in the caveman voice. The orchestrator shows the file.
+- Step 5: each message received is the person's changes; apply them, report what changed. No `Status:` line, no question.
+- Step 6, on the message that says the person validated: the mark, the worktree's commit; the report gives the file and the commit. No footer, no `Next:` line (`pilot` goes on). Dropped: delete the file and report it.
 
 ## Rules
 

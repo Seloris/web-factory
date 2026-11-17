@@ -32,7 +32,7 @@ skills/
 agents/                 reviewer.md (read-only review), runner.md (builds, tests, lint)
 scripts/                manifest.mjs (the manifest parser), spec-check.mjs (spec ids, --merge), commit-hook.mjs, agent-model.mjs, lane-hint.mjs, settings.mjs, timestamp.mjs,
                         run.mjs + slots.mjs (the app on a slot per worktree), ops.mjs (the marks' stub)
-hooks/hooks.json        the commit hook (warns, never blocks), the model hook (selo's subagents on their role's model), the lane hook (a free request routed to `pilot`, `SELO_ROUTING`); the ops export is the selo-feed plugin's
+hooks/hooks.json        the commit hook (warns, never blocks), the model hook (selo's subagents on their role's model), the lane hook (a free request routed to `pilot`, `SELO_ROUTING`; the person's other settings, `SELO_COMMIT`, `SELO_PILOT`, `SELO_LAND`, are read by the skills through `settings.mjs`); the ops export is the selo-feed plugin's
 reference/              rules.md (read first by every skill), caveman.md (agent-to-agent voice), ui-design.md
 skins/                  the looks of a front: the token contract, recipes.css, one folder per skin
 templates/              what setup writes into a project; planning/ holds the page, domain and blueprint templates

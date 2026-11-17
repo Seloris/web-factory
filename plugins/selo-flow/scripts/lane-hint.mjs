@@ -27,7 +27,7 @@ export function personText(prompt) {
 
 const COMMON =
   "Skip this note when the prompt continues work in progress (a selo skill running, a fastlane's iterate loop, a mockup being iterated), answers a question you asked, or is a question, an explanation or a spec's wording: then just do what it asks.";
-export const HINT = `selo routing (SELO_ROUTING=on). If this prompt is a new request to change the application, run the pilot skill on it now (Skill \`selo-flow:pilot\`, the request as its args), saying so in one line: it picks the lane. ${COMMON}`;
+export const HINT = `selo routing (SELO_ROUTING=on). If this prompt is a new request to change the application, run the pilot skill on it now (Skill \`selo-flow:pilot\`, the request as its args), saying so in one line: it picks the lane. When the person asks to see the change first (a mockup, a maquette, a sketch), end the args with \` --mockup\`: pilot draws it, then builds it once validated. ${COMMON}`;
 
 // The hook's output for one event, or null. `env`: the person's settings. Never throws.
 export function hookOutput(event, env = process.env) {

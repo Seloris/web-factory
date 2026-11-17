@@ -2,6 +2,17 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-17 — selo-flow 3.2.0: one request, one session, the work on the base branch
+
+The person (2026-11-17) wanted one session per subject: it calls each step (a mockup, a blueprint from it, the build, a fastlane) as a sub-session, chains them, and ends with the work on the base branch, with no commit to approve and no review to do. `pilot --autonomous` already was that orchestrator, but only Selo Ops' new-session page could turn it on, a mockup had to be drawn and validated in another run, and a worktree's landing always asked its yes.
+
+- **`SELO_PILOT=auto`**, a setting of the person (`settings.mjs`: `pilot`): every `pilot` run is autonomous, typed or routed by `SELO_ROUTING=on`; `pilot` reads it when its prompt has no ` --autonomous`. The person still never types the suffix. The questions once: the lane's own command.
+- **` --mockup` alone on `pilot`** (its **Mockup step**): the mockup is drawn first, then built once validated, in the same session. Interactive: the `mockup` skill here, then the lane. Autonomous: a subagent draws it with the new ` --relay` of `mockup` (no question, nothing shown, a report); the orchestrator shows the file, asks `Autre chose, ou on valide ?`, and carries the person's changes and validation to the same subagent. The mockup's loop is the one place an autonomous run asks: a drawing needs the person's eye. The lane hook's note says to add ` --mockup` when the person asks to see the change first.
+- **`SELO_LAND=auto`**, a setting of the person (`settings.mjs`: `land`): a worktree's landing is squashed on `baseBranch` without its yes, in `build`, `fastlane` and `pilot`, and shown once made. The landing's stops stay (a conflict, a dirty file in the main checkout, a refused squash, a red suite). The hard rule "silence is not approval" names the person's settings as standing yeses.
+- **Unchanged:** off by default, all of it; an interactive `pilot` still stops at the blueprint's commit; iterate never runs in autonomous mode; never push.
+
+Projects: `claude plugin update selo-flow@selo --scope project`, then a new session. Version 3.2.0.
+
 ## 2026-10-28 — selo-flow 3.1.0: writing code, the lazy way
 
 The person (2026-10-28) wanted the code written leaner, for the tokens spent as much as for the code kept, and weighed the ponytail plugin (DietrichGebert/ponytail) for every selo project. Its hooks inject its rules into every session and every subagent (the reviewer and the runner too), and its rules ask for one small test where selo writes the tests first: its principles are kept, not the plugin.

@@ -35,6 +35,7 @@ test("hookOutput: SELO_ROUTING=on adds the pilot note on a free request", () => 
     assert.equal(out.hookSpecificOutput.hookEventName, "UserPromptSubmit");
     assert.equal(hint(out), HINT);
     assert.match(HINT, /selo-flow:pilot/);
+    assert.match(HINT, / --mockup/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
