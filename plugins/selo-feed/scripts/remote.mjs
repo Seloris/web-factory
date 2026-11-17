@@ -16,6 +16,7 @@ import { opsDir, writeJson } from "./ops.mjs";
 export const SCHEMA = 1;
 // The waiting hooks' timeout is 600 s (hooks/hooks.json): the wait ends before it, and the process exits before the kill.
 export const WAIT_MS = 570_000;
+const WAIT_MIN_S = 30;
 const HARD_EXIT_MS = 590_000;
 const POLL_MS = 500;
 const CAP = 2000;
@@ -29,6 +30,11 @@ const readJson = (file) => {
   }
 };
 export const phoneOn = (dir) => readJson(join(dir, "remote.json"))?.phone === true;
+// The wait Selo Ops' setting asks (`waitSeconds`, 30 to 570); absent, not an integer or out of range: 570 s.
+export const waitMsOf = (dir) => {
+  const s = readJson(join(dir, "remote.json"))?.waitSeconds;
+  return Number.isInteger(s) && s >= WAIT_MIN_S && s * 1000 <= WAIT_MS ? s * 1000 : WAIT_MS;
+};
 
 export const kindOf = (e) =>
   e?.hook_event_name === "PreToolUse" && e.tool_name === "AskUserQuestion" ? "question"
@@ -99,7 +105,7 @@ export function outputOf(kind, input, answer) {
 }
 
 // Writes the wait; in phone mode, waits for its answer. Returns the hook's output, or null for the normal flow.
-export async function wait(e, { dir = opsDir(), waitMs = WAIT_MS, pollMs = POLL_MS, stamp = randomUUID() } = {}) {
+export async function wait(e, { dir = opsDir(), waitMs = waitMsOf(dir), pollMs = POLL_MS, stamp = randomUUID() } = {}) {
   const kind = kindOf(e);
   if (!kind || !e.session_id) return null;
   const pendingFile = join(dir, "pending", `${stamp}.json`);

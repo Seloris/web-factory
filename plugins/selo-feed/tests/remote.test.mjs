@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { DENIED, kindOf, masked, outputOf, summaryOf, sweep, wait } from "../scripts/remote.mjs";
+import { DENIED, kindOf, masked, outputOf, summaryOf, sweep, wait, waitMsOf, WAIT_MS } from "../scripts/remote.mjs";
 
 const script = join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "remote.mjs");
 const tmp = () => mkdtempSync(join(tmpdir(), "selo-remote-"));
@@ -145,6 +145,33 @@ test("phone mode turned off during the wait: the dialog shows, the wait stays re
   assert.equal(await run, null);
   const p = json(join(dir, "pending", "o1.json"));
   assert.deepEqual([p.waiting, p.waitUntil], [false, null]);
+});
+
+test("the wait lasts remote.json's waitSeconds; absent, not an integer or out of range: 570 s", () => {
+  const dir = tmp();
+  assert.equal(waitMsOf(dir), WAIT_MS);
+  const set = (waitSeconds) => writeFileSync(join(dir, "remote.json"), JSON.stringify({ schemaVersion: 1, phone: true, waitSeconds, at: new Date().toISOString() }));
+  for (const s of [30, 60, 570]) {
+    set(s);
+    assert.equal(waitMsOf(dir), s * 1000);
+  }
+  for (const s of [29, 571, 0, -60, 60.5, "60", null, undefined]) {
+    set(s);
+    assert.equal(waitMsOf(dir), 570_000, String(s));
+  }
+  writeFileSync(join(dir, "remote.json"), "{ half");
+  assert.equal(waitMsOf(dir), 570_000);
+});
+
+test("phone mode on: the pending file's deadline follows waitSeconds", async () => {
+  const dir = tmp();
+  writeFileSync(join(dir, "remote.json"), JSON.stringify({ schemaVersion: 1, phone: true, waitSeconds: 45, at: new Date().toISOString() }));
+  const run = wait(ask, { dir, pollMs: 10 });
+  const p = await firstPending(dir);
+  const ms = Date.parse(p.waitUntil) - Date.parse(p.at);
+  assert.ok(ms > 44_000 && ms <= 45_000, String(ms));
+  answer(dir, p.stamp, { stamp: p.stamp, release: true });
+  assert.equal(await run, null);
 });
 
 test("sweep: the session's waits that are over go, a live wait and other sessions stay", () => {

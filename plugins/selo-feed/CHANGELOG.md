@@ -2,6 +2,16 @@
 
 Why each change to the ops export exists. Newest first. The export's history before this plugin is in `plugins/selo-flow/CHANGELOG.md` (2.0.0 to 2.0.3).
 
+## 2026-11-17 — selo-feed 3.2.0: the wait lasts what Selo Ops' setting says
+
+Selo Ops' « Réglages » now let the person pick the delay before a question or a permission goes back to Claude Code (its blueprint `answers-settings`), saved as `waitSeconds` in `remote.json`. The hook still waited a fixed 570 s, so the setting had no effect.
+
+- **`scripts/remote.mjs`** reads `waitSeconds` when a wait starts: an integer from 30 to 570 sets the deadline (`waitUntil`); absent, not an integer or out of range: 570 s, as before.
+- **Unchanged:** the hooks' 600 s timeout and the process's exit at 590 s.
+- Contract: `docs/revamp-2.0.0/ops-export.md` §9.1, decision 36.
+
+Machines: `claude plugin update selo-feed@selo --scope user`, then a new session. Version 3.2.0.
+
 ## 2026-11-16 — selo-feed 3.1.0: questions and permissions answered from Selo Ops
 
 Selo Ops becomes the remote of Claude Code from the phone (its roadmap's work 3). Step 0 checked live that a `PreToolUse` hook on `AskUserQuestion` can give the answer back (`updatedInput`) and that a `PermissionRequest` hook can allow or deny. This is the plugin's side; Selo Ops shows and answers from the contract, `docs/revamp-2.0.0/ops-export.md` §9.

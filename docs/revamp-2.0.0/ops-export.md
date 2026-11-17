@@ -558,10 +558,11 @@ Work 3 of Selo Ops' remote roadmap (`selo-ops/.planning/roadmap-remote.md`, step
 ### 9.1 The phone mode: `remote.json` (written by Selo Ops)
 
 ```json
-{ "schemaVersion": 1, "phone": true, "at": "2026-11-16T10:00:00.000Z" }
+{ "schemaVersion": 1, "phone": true, "waitSeconds": 300, "at": "2026-11-16T10:00:00.000Z" }
 ```
 
 - **On** only when the file parses and `phone` is `true`. Absent, unreadable, or anything else: off. `at` is Selo Ops' own (when it was set); the hook does not read it.
+- **`waitSeconds`** (selo-feed 3.2.0, additive): how long the hook waits for an answer, an integer from 30 to 570 (Selo Ops' « Réponses » setting). Absent, not an integer or out of range: 570. Read when a wait starts; a wait already running keeps its deadline. The hook's 600 s `timeout` and its 590 s exit do not change.
 - **Off:** the hook writes the wait read-only and returns at once; Claude Code shows its dialog as usual. Selo Ops shows the question or the permission without buttons.
 - **On:** the hook writes the wait and waits for its answer; Claude Code shows no dialog meanwhile, only the spinner « En attente de Selo Ops… » (`statusMessage`). The hook reads the file again every 0.5 s: turned off during a wait, the wait becomes read-only (`waiting: false`, `waitUntil: null`) and the dialog shows.
 - Selo Ops writes it atomically (a temp file, then a rename), as the export does (§1.6). One file for the machine: every session of every project follows it.
@@ -582,7 +583,7 @@ type Pending = {
   at: string
   /** True while the hook waits for an answer (phone mode on); false: read-only, the dialog shows. */
   waiting: boolean
-  /** When the hook stops waiting (ISO), 570 s after `at`; null when not waiting. An answer after it is not read. */
+  /** When the hook stops waiting (ISO), `remote.json`'s `waitSeconds` (default 570 s) after `at`; null when not waiting. An answer after it is not read. */
   waitUntil: string | null
   /** kind 'question': the dialog's questions, as Claude Code gave them (1 to 4). */
   questions?: { question: string; header: string | null; options: { label: string; description: string | null }[]; multiSelect: boolean }[]
@@ -619,7 +620,7 @@ Written atomically, only for a pending file with `waiting: true` and `waitUntil`
 ### 9.4 When a wait goes
 
 - **Answered** through Selo Ops: the hook removes `pending/{stamp}.json` and `answers/{stamp}.json` once it has read the answer.
-- **The deadline** (570 s, under the hook's 600 s `timeout`; the process exits at 590 s whatever happens) or **an error**: the hook removes both files, prints nothing and exits 0: the dialog shows (Q2). Selo Ops then reads Claude Code's own state for the question (Q7, read-only).
+- **The deadline** (`waitSeconds`, 570 s at most, under the hook's 600 s `timeout`; the process exits at 590 s whatever happens) or **an error**: the hook removes both files, prints nothing and exits 0: the dialog shows (Q2). Selo Ops then reads Claude Code's own state for the question (Q7, read-only).
 - **Answered in the dialog:** `PostToolUse` on `AskUserQuestion` removes the session's read-only questions.
 - **A turn's end and a new prompt** (`UserPromptSubmit`, `Stop`, `StopFailure`, `SessionEnd`): the session's read-only waits go, and a waiting one past its `waitUntil` (its hook was killed). A waiting one still in time stays: a background subagent may wait past the main turn's end. At `SessionEnd` every wait of the session goes, waiting or not. An answer file with no pending file goes too.
 - A read-only permission stays until the turn's end: nothing fires when the person answers its dialog. Selo Ops shows it only while Claude Code says the session waits (`awaitingAnswer`).
@@ -629,3 +630,7 @@ Written atomically, only for a pending file with `waiting: true` and `waitUntil`
 33. **A separate script** → `remote.mjs`, not `ops.mjs`: `ops.mjs` exits at 4.5 s, a wait lasts minutes. It imports `opsDir` and `writeJson` from `ops.mjs`, so both write under the same folder (`SELO_OPS_DIR`), atomically.
 34. **The phone mode, not a short wait** → Without the mode, a hook that waited would hide the dialog of every session at the PC. With it off, nothing changes at the PC but the read-only view in Selo Ops.
 35. **Never blocks** → Every failure is silence and exit 0 (`session` BR-23 on Selo Ops' side: a stop hook once timed out). The waiting hooks' `timeout` is 600 s, the default of a command hook.
+
+2026-11-17, selo-feed 3.2.0:
+
+36. **The wait's length from Selo Ops** → `remote.json` gains `waitSeconds`, the person's « Réponses » setting, instead of a hard-coded 570 s: a shorter wait gives the dialog back sooner at the PC. The hook clamps nothing: a value outside 30 to 570 falls back to 570, which still ends before the 600 s `timeout`. Selo Ops' countdown reads the pending file's `waitUntil`, so it stays true whichever plugin version runs.
