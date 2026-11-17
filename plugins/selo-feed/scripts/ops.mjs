@@ -341,15 +341,16 @@ const STATUS_LINE = /^Status:\s*(.+)$/;
 
 // §5.3: where the run stands at the end of a turn, from its last message and the turn's wrap_up ask and recap.
 // `status`, the turn's one-line recap: the footer's recap line, else the last `Status:` line, else the wrap_up recap.
-export function classifyEnd(message, ask = null, wrapRecap = null) {
+// `actions`, the wrap_up box's buttons, kept with its ask.
+export function classifyEnd(message, ask = null, wrapRecap = null, actions = []) {
   const lines = String(message ?? "").replace(/\r\n/g, "\n").trimEnd().split("\n");
   const said = lines.map((l) => STATUS_LINE.exec(l.trim())).filter(Boolean).at(-1)?.[1].trim() ?? null;
-  const end = phaseOf(lines, ask);
+  const end = phaseOf(lines, ask, ask ? actions : []);
   const status = end.recap?.text ?? said ?? (wrapRecap ? String(wrapRecap).trim() : null);
   return { ...end, status: status ? status.slice(0, 300) : null };
 }
 
-function phaseOf(lines, ask) {
+function phaseOf(lines, ask, actions) {
   const at = lines.findLastIndex((l) => /^##\s*✅\s*JOB DONE\s*$/.test(l.trim()));
   if (at >= 0) {
     const tail = lines.slice(at + 1).map((l) => l.trim()).filter(Boolean);
@@ -358,17 +359,26 @@ function phaseOf(lines, ask) {
       const commits = tail.map((l) => /^`([0-9a-f]{4,40})`\s+(.*)$/.exec(l)).filter(Boolean).map((c) => ({ sha: c[1], subject: c[2].split(" · ")[0].trim() }));
       const changelogEntry = tail.map((l) => CHANGELOG_LINE.exec(l)).find(Boolean)?.[1].trim() ?? null;
       const next = tail.map((l) => NEXT_LINE.exec(l)).filter(Boolean).map((n) => ({ text: n[1].trim(), prompt: n[2] }));
-      return { phase: "job-done", recap: { text: recap, commits, changelogEntry }, next, pendingCommit: null, question: null };
+      return { phase: "job-done", recap: { text: recap, commits, changelogEntry }, next, pendingCommit: null, question: null, actions: [] };
     }
   }
   if (lines.at(-1)?.trim() === "```") {
     const open = lines.slice(0, -1).findLastIndex((l) => l.trim().startsWith("```"));
     const block = open >= 0 ? lines.slice(open + 1, -1) : [];
-    if (COMMIT_SUBJECT.test(block[0] ?? "")) return { phase: "awaiting-commit", pendingCommit: { subject: block[0].trim(), body: block.slice(1).join("\n").trim() }, question: null, recap: null, next: [] };
+    if (COMMIT_SUBJECT.test(block[0] ?? "")) return { phase: "awaiting-commit", pendingCommit: { subject: block[0].trim(), body: block.slice(1).join("\n").trim() }, question: ask ? String(ask).slice(0, 200) : null, actions, recap: null, next: [] };
   }
   const last = lines.map((l) => l.trim()).filter(Boolean).at(-1) ?? "";
-  if (ask || last.endsWith("?")) return { phase: "awaiting-answer", question: String(ask || last).slice(0, 200), pendingCommit: null, recap: null, next: [] };
-  return { phase: "turn-ended", pendingCommit: null, question: null, recap: null, next: [] };
+  if (ask || last.endsWith("?")) return { phase: "awaiting-answer", question: String(ask || last).slice(0, 200), actions, pendingCommit: null, recap: null, next: [] };
+  return { phase: "turn-ended", pendingCommit: null, question: null, actions: [], recap: null, next: [] };
+}
+
+// The wrap_up box's buttons: an answer's `label` and `message`, or an app action (`commit`…) whose label the app ignores.
+export function wrapActions(input) {
+  const text = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  return (Array.isArray(input) ? input : [])
+    .map((a) => ({ label: text(a?.label), message: text(a?.message), action: text(a?.action) }))
+    .filter((a) => a.label || a.action)
+    .slice(0, 2);
 }
 
 // §5.5: can the person close the session. A plain root has no done footer: an ended turn does not block there.
@@ -401,12 +411,12 @@ export function sessionRecap(s, final = false) {
 
 export const newSession = (id, root) => ({
   schemaVersion: SCHEMA, writtenAt: now(), writtenBy: VERSION, sessionId: id, root: normRoot(root), rootKey: rootKey(root), selo: true, repo: null, startedAt: now(), status: "live",
-  transcriptPath: null, model: null, permissionMode: null, effort: null, pendingAgents: [], touchedFiles: [], dirtyFiles: [], backgroundTasks: [], close: { ok: false, blockers: ["not-done"] }, runs: [], current: null, ask: null, wrapRecap: null, recap: null, usage: null, context: null,
+  transcriptPath: null, model: null, permissionMode: null, effort: null, pendingAgents: [], touchedFiles: [], dirtyFiles: [], backgroundTasks: [], close: { ok: false, blockers: ["not-done"] }, runs: [], current: null, ask: null, wrapRecap: null, wrapActions: [], recap: null, usage: null, context: null,
 });
 
 const openRun = (s, fields, agentId = null) => {
   const since = now();
-  const run = { id: `${s.sessionId}:${Date.parse(since)}`, agentId, agentType: null, lane: "free", flow: "free", skill: null, mode: null, request: "", task: null, blueprint: null, sheets: [], step: null, lastStep: null, substep: null, error: null, phase: "working", pendingCommit: null, question: null, recap: null, status: null, next: [], commits: [], resumePrompt: null, prompt: null, requestedModel: null, usage: null, transcriptFrom: null, trail: [], trailCut: false, since, updatedAt: since, ...fields };
+  const run = { id: `${s.sessionId}:${Date.parse(since)}`, agentId, agentType: null, lane: "free", flow: "free", skill: null, mode: null, request: "", task: null, blueprint: null, sheets: [], step: null, lastStep: null, substep: null, error: null, phase: "working", pendingCommit: null, question: null, actions: [], recap: null, status: null, next: [], commits: [], resumePrompt: null, prompt: null, requestedModel: null, usage: null, transcriptFrom: null, trail: [], trailCut: false, since, updatedAt: since, ...fields };
   s.runs = [run, ...s.runs].slice(0, MAX_RUNS);
   return run;
 };
@@ -801,10 +811,11 @@ function applyEvent(s, e, root, ctx) {
   }
   if (event === "UserPromptSubmit") {
     s.ask = null;
+    s.wrapActions = [];
     const { kind, cur, p } = promptAction(s, e.prompt, root);
     if (kind === "keep") {
       if (cur) {
-        Object.assign(cur, { phase: "working", pendingCommit: null, question: null, error: null });
+        Object.assign(cur, { phase: "working", pendingCommit: null, question: null, actions: [], error: null });
         touch(cur);
       }
       return false;
@@ -865,6 +876,7 @@ function applyEvent(s, e, root, ctx) {
       if (!agentId) {
         s.ask = e.tool_input?.ask ? String(e.tool_input.ask) : null;
         s.wrapRecap = e.tool_input?.recap ? String(e.tool_input.recap) : null;
+        s.wrapActions = wrapActions(e.tool_input?.actions);
       }
       return false;
     }
@@ -924,7 +936,7 @@ function applyEvent(s, e, root, ctx) {
   if (event === "Stop") {
     const cur = mainRun(s);
     if (cur) {
-      Object.assign(cur, classifyEnd(e.last_assistant_message ?? lastAssistantText(e.transcript_path), s.ask, s.wrapRecap), { updatedAt: t });
+      Object.assign(cur, classifyEnd(e.last_assistant_message ?? lastAssistantText(e.transcript_path), s.ask, s.wrapRecap, s.wrapActions), { updatedAt: t });
       if (cur.phase === "job-done") laneBack(cur);
       cur.resumePrompt = resumeOf(cur, root);
     }
@@ -932,6 +944,7 @@ function applyEvent(s, e, root, ctx) {
     applyRead(s, ctx.read);
     s.ask = null;
     s.wrapRecap = null;
+    s.wrapActions = [];
     s.model = lastModel(e.transcript_path) ?? s.model;
     const context = lastContext(e.transcript_path);
     if (context) s.context = { ...context, baseline: s.context?.baseline ?? ctx.baseline ?? null };

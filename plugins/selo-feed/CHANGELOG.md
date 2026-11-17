@@ -2,6 +2,17 @@
 
 Why each change to the ops export exists. Newest first. The export's history before this plugin is in `plugins/selo-flow/CHANGELOG.md` (2.0.0 to 2.0.3).
 
+## 2026-11-17 — selo-feed 3.3.0: the next-step box's question and buttons reach Selo Ops
+
+The person (2026-11-17): Claude Code's desktop app asked « Je commite les deux blueprints et la maquette ? » with its buttons, while Selo Ops showed only « Commit proposé » and the message. The hook kept the `wrap_up` box's `ask`, but a commit block as the turn's last text came first in §5.3 and set `question: null`; the buttons were never kept.
+
+- **`classifyEnd`**: a turn that ends on a commit block stays `awaiting-commit`, and its run keeps the box's `ask` as `question`.
+- **`actions`**, new on a run: the box's buttons (at most 2), `{ label, message, action }`, kept with its ask, while `awaiting-commit` or `awaiting-answer`; [] otherwise. Read at `PostToolUse` on `mcp__ccd_turn__wrap_up` into the session file's `wrapActions`, cleared by the next prompt and at `Stop`, like `ask`.
+- **Unchanged:** a terminal session (no box), a question on the last line of text, the schema version (a reader that ignores `actions` reads the file as before).
+- Contract: `docs/revamp-2.0.0/ops-export.md` §5.1, §5.3, decision 37.
+
+Machines: `claude plugin update selo-feed@selo --scope user`, then a new session. Version 3.3.0.
+
 ## 2026-11-17 — selo-feed 3.2.0: the wait lasts what Selo Ops' setting says
 
 Selo Ops' « Réglages » now let the person pick the delay before a question or a permission goes back to Claude Code (its blueprint `answers-settings`), saved as `waitSeconds` in `remote.json`. The hook still waited a fixed 570 s, so the setting had no effect.

@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { applyHook, blueprintOf, classifyEnd, closeOf, handBackFrom, mockupOf, newSession, parsePrompt, promptAction, rootKey, scanProject } from "../scripts/ops.mjs";
+import { applyHook, blueprintOf, classifyEnd, closeOf, handBackFrom, mockupOf, newSession, parsePrompt, promptAction, rootKey, scanProject, wrapActions } from "../scripts/ops.mjs";
 
 const script = join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "ops.mjs");
 const BP = ".planning/blueprints/2026-10-21-due-date.md";
@@ -108,8 +108,15 @@ test("classifyEnd reads the end of a turn (§5.3)", () => {
   assert.deepEqual(commit.pendingCommit, { subject: "feat(due-date): web — due dates", body: "Spec: pending (x.md)" });
   assert.equal(classifyEnd("```js\nconst a = 1\n```").phase, "turn-ended");
 
-  assert.deepEqual(classifyEnd("Which one, A or B ?"), { phase: "awaiting-answer", question: "Which one, A or B ?", pendingCommit: null, recap: null, next: [], status: null });
+  assert.deepEqual(classifyEnd("Which one, A or B ?"), { phase: "awaiting-answer", question: "Which one, A or B ?", actions: [], pendingCommit: null, recap: null, next: [], status: null });
   assert.equal(classifyEnd("Done here.", "Commit now?").question, "Commit now?");
+  // The wrap_up box: its ask and buttons survive a commit block, and go with the ask only.
+  const buttons = [{ label: "Oui, commite", message: "Oui, commite.", action: null }];
+  const boxed = classifyEnd("```\nfeat(a): b\n```", "Je commite ?", null, buttons);
+  assert.deepEqual([boxed.phase, boxed.question, boxed.actions, boxed.pendingCommit.subject], ["awaiting-commit", "Je commite ?", buttons, "feat(a): b"]);
+  assert.deepEqual(classifyEnd("Done here.", "Commit now?", null, buttons).actions, buttons);
+  assert.deepEqual(classifyEnd("```\nfeat(a): b\n```", null, null, buttons).actions, [], "no ask, no buttons");
+  assert.deepEqual(classifyEnd("```\nfeat(a): b\n```").question, null);
   assert.equal(classifyEnd("Done here.").phase, "turn-ended");
   assert.equal(classifyEnd(null).phase, "turn-ended");
 
@@ -122,6 +129,15 @@ test("classifyEnd reads the end of a turn (§5.3)", () => {
   assert.equal(classifyEnd("Build failed.", null, "The build fails on api").status, "The build fails on api");
   assert.equal(classifyEnd("Status: tests red\nBuild failed.", null, "box").status, "tests red", "the text wins over the box");
   assert.equal(classifyEnd("Build failed.").status, null);
+});
+
+test("wrapActions keeps a box's buttons: answers and app actions", () => {
+  assert.deepEqual(wrapActions([{ label: " Oui ", message: "Oui, fais-le." }, { action: "commit", label: "" }, { label: "Non" }]), [
+    { label: "Oui", message: "Oui, fais-le.", action: null },
+    { label: null, message: null, action: "commit" },
+  ]);
+  assert.deepEqual(wrapActions([{ message: "orphan" }, null]), [], "a button needs a label or an action");
+  assert.deepEqual(wrapActions("x"), []);
 });
 
 test("closeOf lists what keeps a session open (§5.5)", () => {
@@ -283,7 +299,7 @@ test("subagents: a pilot --autonomous stands for the runs it spawns", () => {
   assert.equal(s.runs[0].agentType, "general-purpose", "a skill keeps the subagent's type");
   assert.equal(s.current.lane, "pilot");
   assert.equal(s.current.step, "stage:1");
-  hook(ops, { ...base, hook_event_name: "PostToolUse", tool_name: "mcp__ccd_turn__wrap_up", tool_input: { recap: "r", ask: "Land it?" } });
+  hook(ops, { ...base, hook_event_name: "PostToolUse", tool_name: "mcp__ccd_turn__wrap_up", tool_input: { recap: "r", ask: "Land it?", actions: [{ label: "Yes, land", message: "Land it." }] } });
   hook(ops, { ...base, hook_event_name: "PostToolUse", tool_name: "Bash", agent_id: "a1", tool_input: { command: "node ops.mjs mark code home" } });
   assert.equal(session().current.substep, "code", "the orchestrator takes its subagent's marks");
   assert.deepEqual(session().current.sheets, ["home"]);
@@ -292,6 +308,8 @@ test("subagents: a pilot --autonomous stands for the runs it spawns", () => {
   s = session();
   assert.deepEqual(s.close.blockers, ["not-done", "question", "background-tasks", "subagents"]);
   assert.equal(s.current.question, "Land it?");
+  assert.deepEqual(s.current.actions, [{ label: "Yes, land", message: "Land it.", action: null }]);
+  assert.deepEqual(s.wrapActions, [], "the box's buttons are the turn's only");
   hook(ops, { ...base, hook_event_name: "SubagentStop", agent_id: "a1", last_assistant_message: "## ✅ JOB DONE\n> stage 1" });
   assert.equal(session().runs[0].phase, "job-done");
   const before = session().runs.length;
