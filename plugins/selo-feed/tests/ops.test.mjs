@@ -631,6 +631,30 @@ test("usage: a resumed subagent goes on in its run, its usage replaced, never ad
   assert.equal(s.usage.calls, 3, "the session's totals count the whole transcript once");
 });
 
+test("usage: a subagent stopped then resumed twice keeps one run, its tokens those of its transcript", () => {
+  const { dir } = project();
+  const ops = mkdtempSync(join(tmpdir(), "selo-ops-dir-"));
+  const base = { session_id: "s5rr", cwd: dir };
+  const session = () => JSON.parse(readFileSync(join(ops, "sessions", "s5rr.json"), "utf8"));
+  const agentFile = join(ops, "agent-a2.jsonl");
+  const call = (id) => row({ type: "assistant", isSidechain: true, agentId: "a2", timestamp: "2026-10-22T10:00:01.000Z", message: { id, model: "claude-opus-5-5", role: "assistant", usage: { input_tokens: 1, output_tokens: 100, cache_read_input_tokens: 1000 }, content: [{ type: "text", text: "x" }] } });
+  const prompt = (text) => row({ type: "user", isSidechain: true, agentId: "a2", timestamp: "2026-10-22T10:00:00.000Z", message: { role: "user", content: text } });
+  hook(ops, { ...base, hook_event_name: "UserPromptSubmit", prompt: "/selo-flow:pilot due dates --autonomous" });
+  hook(ops, { ...base, hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { description: "implementer · build", prompt: "Build it", subagent_type: "general-purpose" } });
+  let transcript = "";
+  ["Build it", "Fix the findings", "Fix the second findings"].forEach((text, i) => {
+    hook(ops, { ...base, hook_event_name: "SubagentStart", agent_id: "a2", agent_type: "general-purpose" });
+    transcript += prompt(text) + call(`m${i}a`) + call(`m${i}b`);
+    writeFileSync(agentFile, transcript);
+    hook(ops, { ...base, hook_event_name: "SubagentStop", agent_id: "a2", agent_transcript_path: agentFile, last_assistant_message: "Done." });
+  });
+  const s = session();
+  const runs = s.runs.filter((r) => r.agentId === "a2");
+  assert.equal(runs.length, 1, "one run per agent");
+  assert.deepEqual([runs[0].usage.calls, runs[0].usage.tokens.output, runs[0].usage.tokens.cacheRead], [6, 600, 6000]);
+  assert.deepEqual([s.usage.calls, s.usage.tokens.output, s.usage.tokens.cacheRead], [6, 600, 6000], "the session's totals count each message once");
+});
+
 test("a <task-notification> prompt keeps the main run, its request and its phase (§5.5)", () => {
   const { dir } = project();
   const ops = mkdtempSync(join(tmpdir(), "selo-ops-dir-"));
