@@ -78,7 +78,7 @@ Its reason, in one line, opens the report.
 
 ### Business questions
 
-With `business`, once the lane is chosen (and the mockup validated, if any), before the first step: call the `selo-flow:grill` skill with the Skill tool, the request as its args, ending with ` --questions business`, and follow it here, with the person: the business questions asked, the technical ones answered alone. Its answers go with the request to the first step (a request that carries its decisions, as `grill` reads it). A request that already carries its decisions skips it.
+With `business`, once the lane is chosen (and the mockup validated, if any), before the first step: call the `selo-flow:grill` skill with the Skill tool, the request as its args, ending with ` --questions business`, and follow it here, with the person: the business questions asked, the technical ones answered alone. Its answers go with the request to the first step (a request that carries its decisions, as `grill` reads it). A request that already carries its decisions skips it, and so does a blueprint given as input (its decisions are written).
 
 A step that meets an unforeseen business choice stops, nothing committed for that step, and its report's first line gives the question with its options. The orchestrator asks the person (the session's question tool, the recommended answer first), then runs the same step again with the answer: to the same subagent with SendMessage when it has it, else a fresh one, the answer added to its prompt as a decision. A question with no defensible answer under `none` stays a **Stop**.
 

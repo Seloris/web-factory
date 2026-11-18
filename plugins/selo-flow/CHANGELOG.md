@@ -2,6 +2,16 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-18 — selo-flow 3.8.1: the review of mode-questions
+
+The review of 3.8.0 found the fastlane's approvals still bypassed in two corners of the new split.
+
+- **A page stub's bootstrap** in an autonomous fastlane on `baseBranch` under `SELO_MODE=manual` is no longer committed alone without a yes: its message comes first among the relayed ones, on the same yes (`rules.md`, **A spec written from code**; `fastlane`, **Autonomous mode**). Otherwise a « no » left it committed.
+- **A fastlane with `--autonomous` in the person's own session** (the band's toggle), not a `pilot` subagent, asks its commit yes itself under `manual`; it stopped ready to commit with nobody to relay it.
+- `fastlane` step 7 folds review fixes into the messages when it stopped ready to commit; `pilot`'s **Business questions** skip a blueprint given as input; the cheatsheet resumes with the run's `--questions` value; `settings.test.mjs` covers an emptied key.
+
+Projects: `claude plugin update selo-flow@selo --scope project`, then a new session. Version 3.8.1.
+
 ## 2026-11-18 — selo-flow 3.8.0: SELO_MODE and SELO_QUESTIONS replace SELO_COMMIT, SELO_PILOT and SELO_LAND
 
 Three settings mixed two axes: `SELO_PILOT=auto` made `pilot` autonomous and, through it, skipped the fastlane's commit yes, so a person who wanted no questions but kept validating commits had no setting for it, and one who wanted the business questions only had none either. Blueprint `.planning/blueprints/2026-11-18-mode-questions.md`.

@@ -34,6 +34,9 @@ test("seloSettings: the old keys migrated when the new ones are absent", () => {
   assert.equal(seloSettings({ SELO_COMMIT: "yes", SELO_LAND: "yes" }).mode, "manual");
   assert.equal(seloSettings({ SELO_PILOT: "auto" }).questions, "none");
   assert.equal(seloSettings({ SELO_PILOT: "on" }).questions, "all");
+  // An emptied key is an unset one: the old key migrates.
+  assert.equal(seloSettings({ SELO_MODE: "", SELO_LAND: "auto" }).mode, "auto");
+  assert.equal(seloSettings({ SELO_QUESTIONS: "", SELO_PILOT: "auto" }).questions, "none");
 });
 
 test("seloSettings: a new key wins over an old one", () => {
