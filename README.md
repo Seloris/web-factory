@@ -1,6 +1,6 @@
 # webapp-factory
 
-A Claude Code plugin that runs a web-application project through one disciplined workflow: a fastlane for small changes and a blueprint (one screen: spec delta, decisions, stages) built in one go for the rest, test-first, one read-only review at the end, a browser test, and every page's spec kept current by the commits that change it. Several sessions commit side by side on the base branch, each naming its files, or each in its own worktree, landed as one squashed commit. Stack-agnostic: the project describes itself in a `selo.yaml` manifest, the workflow reads it.
+A Claude Code plugin that runs a web-application project through one disciplined workflow: a fastlane for small changes and a blueprint (one screen: spec delta, decisions, stages) built in one go for the rest, test-first, one read-only review at the end, a browser test, and every page's spec kept current by the commits that change it. Several sessions commit side by side on the base branch, each naming its files, or each in its own worktree, which squashes its work into one commit and queues it, landed by a session in the base checkout. Stack-agnostic: the project describes itself in a `selo.yaml` manifest, the workflow reads it.
 
 This repository is the plugin and its marketplace. A project installs the plugin and uses it: the plugin is the shared base (agents, skills, templates), the project the specific context (its `CLAUDE.md` files, its manifest, its own skills). Useful to two projects or more goes to the plugin; specific to one project stays with the project.
 

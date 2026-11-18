@@ -22,7 +22,7 @@ The current branch decides. On the base branch, several sessions share this chec
 - A dirty tree is not a blocker: other sessions' files stay out of your commit.
 - A test suite that fails outside this work's files: list the files other sessions changed (`git status` minus this work's files), say `foreign uncommitted changes in {files}`, do not investigate, commit.
 
-On another branch (a worktree), commits go on that branch without a question, files still named on `git add`, never `--amend`; the work lands on the base branch as one squashed commit, on the person's yes (selo's rules, "Where commits go").
+On another branch (a worktree), commits go on that branch without a question, files still named on `git add`, never `--amend`; at the end the worktree session squashes its branch into one commit and registers its landing (`landing.mjs add`); a session in this base checkout, given the worktree's name, lands it on the base branch, on the person's yes, resolving a conflict in the worktree, never here (selo's rules, "Where commits go", "Who lands", step 4).
 <!-- selo:end commits -->
 
 <!-- selo:begin specs -->

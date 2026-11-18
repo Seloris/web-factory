@@ -2,6 +2,18 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-18 — selo-flow 3.9.0: a worktree squashes itself and queues its landing; a base-checkout session lands it
+
+A worktree's work stopped "ready to land" with a block of step-4 commands for the person to copy into a session in the base checkout, and a git conflict at that point stopped and asked. Selo Ops wants to land worktrees through its dev agent, and a person running several worktrees wants conflicts handled like a developer would. Blueprint `.planning/blueprints/2026-11-18-landing-queue.md`.
+
+- **The worktree session squashes its own branch** after the sync and the delta merged with the full suites: `git reset --soft {baseBranch}` (allowed there only, next to "never `--amend`"), one commit with the landing's message, then **`scripts/landing.mjs add`** registers it in `{git-common-dir}/selo/landings/{worktree}.json` (fields and statuses fixed for Selo Ops, which reads them). No landing question, no command block, no `Next:` line, whatever `SELO_MODE` says (`rules.md`, **Who lands**, steps 1 to 3; `build`, `fastlane`, `pilot`).
+- **A session in the base checkout, given the worktree's name, lands it** (step 4): `landing`, the branch tip checked against the entry's `sha`, `git merge-tree` for a conflict, the entry's `files` clean in the checkout, then the landing shown and its yes, the squash, the commit `--only`, `landing.mjs remove` (the work is on the base branch, whatever the worktree's removal does), the worktree and branch removed. A failure runs `landing.mjs fail` with its reason and removes nothing. Checked first: a base-checkout session may run `git -C {main}/.claude/worktrees/{name} …` (status, merge, commit, `reset --soft`) under Claude Code's isolation; the reverse stays refused.
+- **Conflicts** (**Conflicts**, replacing "a git conflict stops and asks" for the landing): resolved in the worktree, never on the shared checkout, both intents read, both behaviours kept when they can be, both changelog entries kept, the touched suites again, re-squashed and registered again (`add` keeps the entry's blueprint and changelog); technical choices alone whatever the mode, a business choice asked. The commit body lists them.
+- **The landing's yes:** one started by Selo Ops' dev agent carries it in its request; one the person types follows `land` (`ask`: one yes; `auto`: none).
+- `templates/settings.json` allows `node *scripts/landing.mjs*` (`setup update` deploys it); `templates/CLAUDE.md`, the cheatsheet, the READMEs and `CONTRIBUTING.md` say the new flow. Tests: `landing.test.mjs`.
+
+Projects: `claude plugin update selo-flow@selo --scope project`, then a new session; `/selo-flow:setup update` for the permission. Version 3.9.0.
+
 ## 2026-11-18 — selo-flow 3.8.1: the review of mode-questions
 
 The review of 3.8.0 found the fastlane's approvals still bypassed in two corners of the new split.

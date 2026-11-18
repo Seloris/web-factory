@@ -23,7 +23,7 @@ skills/
   fastlane/             a request on one page or component: code, spec delta, review, commit(s); --iterate: a loop of changes, committed once
   mockup/               a static mockup on the front's skin, iterated and validated before any code
   blueprint/            one screen: spec delta, decisions, stages, tests; one yes, one commit
-  build/                a blueprint's stages chained, review, browser test, delta merged (or the worktree's landing)
+  build/                a blueprint's stages chained, review, browser test, delta merged (in a worktree: the branch squashed, its landing registered)
   pilot/                picks the fastlane or the blueprint lane and runs it here; --questions none|business: no question (or the business ones first), one fresh subagent per step
   grill/                the interview that settles decisions
   review/               the reviewer on recent work, a blueprint, or a page against its spec
@@ -31,7 +31,8 @@ skills/
   run/                  start the app on this worktree's slot, give its URLs, stop it
 agents/                 reviewer.md (read-only review), runner.md (builds, tests, lint)
 scripts/                manifest.mjs (the manifest parser), spec-check.mjs (spec ids, --merge), commit-hook.mjs, agent-model.mjs, lane-hint.mjs, settings.mjs, timestamp.mjs,
-                        run.mjs + slots.mjs (the app on a slot per worktree), ops.mjs (the marks' stub)
+                        run.mjs + slots.mjs (the app on a slot per worktree), ops.mjs (the marks' stub),
+                        landing.mjs (the landing queue of the worktrees), worktree-unlock.mjs (a stale lock lifted before a landing)
 hooks/hooks.json        the commit hook (warns, never blocks), the model hook (selo's subagents on their role's model), the lane hook (a free request routed to `pilot`, `SELO_ROUTING`; the person's other settings, `SELO_MODE` (the approvals) and `SELO_QUESTIONS` (the questions), are read by the skills through `settings.mjs`); the ops export is the selo-feed plugin's
 reference/              rules.md (read first by every skill), caveman.md (agent-to-agent voice), ui-design.md
 skins/                  the looks of a front: the token contract, recipes.css, one folder per skin
