@@ -1,0 +1,11 @@
+selo: 3.0.0
+name: webapp-factory
+base_branch: main
+language:
+  chat: fr
+  repo: en
+components:
+  - name: selo-flow
+    path: plugins/selo-flow
+  - name: selo-feed
+    path: plugins/selo-feed
