@@ -4,4 +4,5 @@ What changed in the application, for someone who reads no spec. One entry per pi
 
 ## 2026-11-18
 
+- Changed — A worktree now ends by squashing its work into one commit and queuing its landing, with no commands to copy; a session in the base checkout, given the worktree's name, lands it, resolving a conflict itself and asking you only a business choice. ([blueprint](blueprints/2026-11-18-landing-queue.md))
 - Changed — Two settings replace three: `SELO_MODE` (manual, supervised, auto) says which commits and landings wait for your yes, `SELO_QUESTIONS` (none, business, all) how many questions a run asks you, also set per run with `--questions`; asking no questions no longer skips your commit yes. ([blueprint](blueprints/2026-11-18-mode-questions.md))

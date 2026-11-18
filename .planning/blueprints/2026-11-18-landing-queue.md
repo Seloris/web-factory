@@ -50,4 +50,4 @@ Pages: none · Domain: none · Components: `selo-flow`
 - [x] Stage 1 — selo-flow
 - [x] Review
 - [-] Browser test: not run (no browser)
-- [ ] Spec merged
+- [x] Spec merged
