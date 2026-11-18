@@ -2,6 +2,15 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-18 — selo-flow 3.6.0: an autonomous UX novelty stops at its blueprint
+
+The usage review of 2026-11-17 (selo-ops, `.planning/reference/usage-review-2026-11-17.md`): about 8 % of a week's output went to work built then undone the same day, a UX feature whose product choices an autonomous run had taken alone (a « Vérificateur » worker, then 43 worker sessions, removed with two migrations; « Analyser le bug » replaced by « Faire un retour »). The grill ran in autonomous mode, every question on its recommended answer, and the build followed at once.
+
+- **`pilot --autonomous`**, **Lane choice**: a new screen, view or interaction with product choices left open, when the request states no decisions and gives no validated mockup, takes the blueprint lane whatever its size and stops once the blueprint is committed, as ` --until-blueprint`. The report lists the Business decisions the grill took; `/selo-flow:pilot {blueprint} --autonomous` builds it once the person checked them.
+- `rules.md` (**Autonomous mode**), `pilot`'s description and the cheatsheet say it.
+
+Projects: `claude plugin update selo-flow@selo --scope project`, then a new session. Version 3.6.0.
+
 ## 2026-11-18 — selo-flow 3.5.0: one implementer to the end, a browser test sized to the change
 
 The usage review of 2026-11-17 (selo-ops, `.planning/reference/usage-review-2026-11-17.md`): in an autonomous blueprint, the implementer stood for 60 % of the output and 80 % of the cache read. It ran twice: the build, the reviewer, then a fresh build with ` --review` that reloaded the whole context (one session: 92k then 86k output). The browser test, from its first call on, weighed about 16 % of the lane's output and 33 % of its cache read: 543 browser calls over 23 sessions, many for a change of a few lines.

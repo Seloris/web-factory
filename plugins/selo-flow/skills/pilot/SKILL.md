@@ -1,6 +1,6 @@
 ---
 name: pilot
-description: "selo picks the lane of a free request (the fastlane, or the blueprint lane), or resumes a committed blueprint. Interactive by default: the lane said in one line, then run in this session with its own questions and yeses. --autonomous (or the person's SELO_PILOT=auto): no question, each step a fresh subagent (blueprint, then build: stages, review, browser test, spec merged); in a worktree, stops ready to land and asks the one yes of the landing (none with SELO_LAND=auto). --mockup {file} builds a validated /selo-flow:mockup, passed to the lane picked; --mockup alone draws the mockup first (in autonomous mode a subagent draws it, the person's changes relayed), then builds it once validated; --fastlane / --blueprint force the lane; --until-blueprint stops once the blueprint is committed; --no-browser skips the browser test; --worktree [name] runs it in a new or an existing worktree."
+description: "selo picks the lane of a free request (the fastlane, or the blueprint lane), or resumes a committed blueprint. Interactive by default: the lane said in one line, then run in this session with its own questions and yeses. --autonomous (or the person's SELO_PILOT=auto): no question, each step a fresh subagent (blueprint, then build: stages, review, browser test, spec merged); in a worktree, stops ready to land and asks the one yes of the landing (none with SELO_LAND=auto). --mockup {file} builds a validated /selo-flow:mockup, passed to the lane picked; --mockup alone draws the mockup first (in autonomous mode a subagent draws it, the person's changes relayed), then builds it once validated; --fastlane / --blueprint force the lane; --until-blueprint stops once the blueprint is committed (so does an autonomous run on a new UX feature with open product choices and no decisions stated); --no-browser skips the browser test; --worktree [name] runs it in a new or an existing worktree."
 argument-hint: "[request | blueprint] [--mockup [{file}]] [--fastlane | --blueprint] [--worktree [{name}]] [--autonomous] …"
 ---
 
@@ -72,6 +72,8 @@ No explorer when the lane is given: ` --fastlane`, ` --blueprint` or ` --until-b
 - **Fastlane** for a fix, or a change on one page: every component behind it (an api and its front together), its domain sheets, its FRs and BRs new or changed, estimated at about 300 lines of code or less.
 - **Blueprint** otherwise: a new page, a new entity, several pages, or beyond about 300 lines.
 
+**A UX novelty**, whatever its size: a new screen, view or interaction the person will see, with product choices left open (what it shows, where, how it behaves), when the request states no decisions and gives no validated ` --mockup {file}`. It takes the blueprint lane and stops once its blueprint is committed, as ` --until-blueprint`: choices taken alone and built at once are the work most often undone.
+
 Its reason, in one line, opens the report.
 
 ### Pipeline
@@ -96,7 +98,7 @@ When it finds a new page or entity, or a second page, the lane choice missed, it
 
 #### Blueprint lane
 
-1. **Blueprint** (`models.planner`): `/selo-flow:blueprint {request} --autonomous` (` --mockup {file}` and ` --worktree {name}` before ` --autonomous` when given: the blueprint cites the mockup under `## Mockup`, so the build compares with it). It runs `grill` in autonomous mode, skipped when the request already carries its decisions. Ends with the blueprint committed; its report gives the path and the stages. Stop here on ` --until-blueprint`.
+1. **Blueprint** (`models.planner`): `/selo-flow:blueprint {request} --autonomous` (` --mockup {file}` and ` --worktree {name}` before ` --autonomous` when given: the blueprint cites the mockup under `## Mockup`, so the build compares with it). It runs `grill` in autonomous mode, skipped when the request already carries its decisions. Ends with the blueprint committed; its report gives the path and the stages. Stop here on ` --until-blueprint`, and on a UX novelty (**Lane choice**): the report then lists the Business decisions the grill took, for the person to check before any code.
 2. **Build** (`models.implementer`): `/selo-flow:build {blueprint} --autonomous` (plus ` --no-browser`, and ` --worktree {name}` before ` --autonomous` when given): every stage chained, one commit each. When it reports `review needed` (no Agent tool): spawn `reviewer` (`models.reviewer`) on the blueprint's work, as `review` scopes it, then send the same implementer ` --review {findings}` (` --review none` for a clean review): it goes on at its step 9, fixes, runs the full suites and the browser test, and merges the delta. Without SendMessage, the build again in a fresh subagent, the same ` --review {findings}` on its prompt.
 
 ### Worktree landing
@@ -114,7 +116,7 @@ To the person, in `language.chat`, normal prose:
 5. The points left open.
 6. The landing question in a worktree (with `land: auto`, the landing made); else the done footer, one line per commit of the run.
 
-After ` --until-blueprint`, the next prompt: `/selo-flow:pilot {blueprint} --autonomous`, with ` --worktree {name}` before ` --autonomous` when the run was in a worktree (the rules' **The next steps**: the blueprint is committed on its branch alone).
+After ` --until-blueprint` or a UX novelty's stop, the next prompt: `/selo-flow:pilot {blueprint} --autonomous`, with ` --worktree {name}` before ` --autonomous` when the run was in a worktree (the rules' **The next steps**: the blueprint is committed on its branch alone).
 
 ### Stop
 

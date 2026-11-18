@@ -77,7 +77,7 @@ The page's code is read, then each component touched: tests first, build + full 
 
 The session places the request (a fix, or one page with every component behind it, its FRs and BRs new or changed, no new page or entity, about 300 lines of code or less: the fastlane; else the blueprint), says the lane and its prompt in one line, then runs it here: the blueprint's grill and one yes, or the fastlane's commit yes. Typing `/selo-flow:pilot` is the yes on the lane. To force a lane, type that lane's command. ` --mockup .planning/mockups/{file}`: built from a validated mockup, passed to the lane picked; a file without the validated meta stops.
 
-` --autonomous`, added by Selo Ops' « Autonome » box (never typed; your `SELO_PILOT=auto` stands for it on every `pilot` run): every question takes its recommended answer, listed as Business decisions (at most five, first in the report) and Technical defaults. Needs the `auto` or `acceptEdits` permission mode with the components' commands allowed. Stops on a real blocker only; `/selo-flow:pilot {blueprint} --autonomous` resumes at its Progress.
+` --autonomous`, added by Selo Ops' « Autonome » box (never typed; your `SELO_PILOT=auto` stands for it on every `pilot` run): every question takes its recommended answer, listed as Business decisions (at most five, first in the report) and Technical defaults. Needs the `auto` or `acceptEdits` permission mode with the components' commands allowed. Stops on a real blocker only, and after the blueprint of a new UX feature whose product choices the request left open (no decisions stated, no mockup): you check its decisions first; `/selo-flow:pilot {blueprint} --autonomous` resumes at its Progress.
 
 ## Worktrees
 
