@@ -361,6 +361,75 @@ test("a commit whose `[branch sha]` line is cut from the output still counts", (
   assert.deepEqual(session().current.commits.map((c) => [c.sha, c.spec]), [[sha, "none (test)"]]);
 });
 
+// Session a47d1d2c (selo-ops, 2026-11-18) made 8ce5793 with these two commands, and its export recorded none.
+test("a commit whose message comes from an unreadable `-F` file, its output cut, counts once it is made", () => {
+  const { dir, g } = project();
+  const ops = mkdtempSync(join(tmpdir(), "selo-ops-dir-"));
+  const base = { session_id: "s12", cwd: dir };
+  const session = () => JSON.parse(readFileSync(join(ops, "sessions", "s12.json"), "utf8"));
+  hook(ops, { ...base, hook_event_name: "UserPromptSubmit", prompt: "Land the branch worktree-agent-row-controls" });
+  const subject = "feat(sessions-live): disable, enable and reset each project's agent from its row, which never leaves its block";
+  const failed = `cd /c/WS/ia-projects/selo-ops; T=$CLAUDE_JOB_DIR/tmp; cat > $T/body.txt <<'EOF'\nSpec: sessions-live +FR-103\nEOF\nF=$(git diff --name-only --no-renames refs/heads/main...refs/heads/worktree-agent-row-controls)\ngit commit --only -m "${subject}" -F - -- $F < /dev/null 2>&1 | tail -3 || true`;
+  hook(ops, { ...base, hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: failed }, tool_response: { stdout: "fatal: options '-m' and '-F' cannot be used together", stderr: "" } });
+  assert.deepEqual(session().current.commits, []);
+  writeFileSync(join(dir, "a.txt"), "a\n");
+  writeFileSync(join(dir, "msg.txt"), `${subject}\n\nSpec: sessions-live +FR-103\n`);
+  g("add", "a.txt");
+  g("commit", "-q", "-F", "msg.txt");
+  const sha = g("log", "-1", "--format=%h").trim();
+  const cmd = `cd /c/WS/ia-projects/selo-ops; T=$CLAUDE_JOB_DIR/tmp; { echo "${subject}"; echo; cat $T/body.txt; } > $T/msg.txt\nF=$(git diff --name-only --no-renames refs/heads/main...refs/heads/worktree-agent-row-controls)\ngit commit --only -F $T/msg.txt -- $F 2>&1 | tail -3; git status --short; git log --oneline -1`;
+  hook(ops, { ...base, hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: cmd }, tool_response: { stdout: ` create mode 100644 web/src/features/sessions/ui/AgentControls.tsx\n M .planning/ideas.md\n${sha} ${subject}`, stderr: "" } });
+  assert.deepEqual(session().current.commits.map((c) => [c.sha, c.subject, c.spec]), [[sha, subject, "sessions-live +FR-103"]]);
+});
+
+test("a message from a readable `-F` file or a heredoc is read: another session's later commit is never taken", () => {
+  const cases = [
+    ["file", (s) => `git commit --only -F msg.txt -- a.txt 2>&1 | tail -3`, (dir, s) => writeFileSync(join(dir, "msg.txt"), `${s}\n\nbody\n`)],
+    ["heredoc -m", (s) => `git commit --only -m "$(cat <<'EOF'\n${s}\n\nbody\nEOF\n)" -- a.txt | tail -3`],
+    ["heredoc -F -", (s) => `git commit --only -F - -- a.txt <<'EOF' | tail -3\n${s}\n\nbody\nEOF`],
+  ];
+  for (const [name, command, prepare] of cases) {
+    const { dir, g } = project();
+    const ops = mkdtempSync(join(tmpdir(), "selo-ops-dir-"));
+    const base = { session_id: "s13", cwd: dir };
+    hook(ops, { ...base, hook_event_name: "UserPromptSubmit", prompt: "add a label" });
+    const subject = `feat(home): a label from a ${name}`;
+    prepare?.(dir, subject);
+    writeFileSync(join(dir, "a.txt"), "a\n");
+    g("add", "a.txt");
+    g("commit", "-q", "-m", subject, "-m", "body");
+    const sha = g("log", "-1", "--format=%h").trim();
+    writeFileSync(join(dir, "c.txt"), "c\n");
+    g("add", "c.txt");
+    g("commit", "-q", "-m", "chore(other): another session's commit");
+    hook(ops, { ...base, hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: command(subject) }, tool_response: { stdout: " 1 file changed, 1 insertion(+)", stderr: "" } });
+    const commits = JSON.parse(readFileSync(join(ops, "sessions", "s13.json"), "utf8")).current.commits;
+    assert.deepEqual(commits.map((c) => c.sha), [sha], name);
+  }
+});
+
+test("an unreadable `-F` commit takes no HEAD that is old, that nothing committed, or whose output is not cut", () => {
+  const cases = [
+    ["old HEAD", `git commit -F $T/m.txt -- a.txt 2>&1 | tail -3`, " 1 file changed", "2020-01-01T00:00:00Z"],
+    ["nothing to commit", `git commit -F $T/m.txt -- a.txt 2>&1 | tail -3`, "nothing added to commit but untracked files present"],
+    ["output not cut", `git commit -F $T/m.txt -- a.txt`, ""],
+  ];
+  for (const [name, command, stdout, date] of cases) {
+    const { dir } = project();
+    const ops = mkdtempSync(join(tmpdir(), "selo-ops-dir-"));
+    const base = { session_id: "s14", cwd: dir };
+    hook(ops, { ...base, hook_event_name: "UserPromptSubmit", prompt: "add a label" });
+    writeFileSync(join(dir, "a.txt"), "a\n");
+    const env = { ...process.env, ...(date ? { GIT_COMMITTER_DATE: date, GIT_AUTHOR_DATE: date } : {}) };
+    const git = (...args) => execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...args], { cwd: dir, env, encoding: "utf8" });
+    git("add", "a.txt");
+    git("commit", "-q", "-m", "chore(other): an earlier commit");
+    hook(ops, { ...base, hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command }, tool_response: { stdout, stderr: "" } });
+    const commits = JSON.parse(readFileSync(join(ops, "sessions", "s14.json"), "utf8")).current.commits;
+    assert.deepEqual(commits, [], name);
+  }
+});
+
 test("every commit of a command counts, oldest first, never another session's", () => {
   const { dir, g } = project();
   const ops = mkdtempSync(join(tmpdir(), "selo-ops-dir-"));

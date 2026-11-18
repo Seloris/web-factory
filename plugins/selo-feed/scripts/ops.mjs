@@ -704,24 +704,48 @@ const dirtyOf = (root, touched, changed = changedPaths(root)) => touched.filter(
 // The command with each quoted string's inside masked, its length kept: a `-m` or a `;` inside a message never counts.
 const masked = (command) => command.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, (q) => q[0] + "_".repeat(q.length - 2) + q[0]);
 
-// The subject of each `git commit` of a shell command, from its first `-m` (or `--message`): its first paragraph,
-// lines joined as git's `%s` does. A message from a file or a heredoc gives none.
-export const commitSubjects = (command) => {
+// Each `git commit` of a shell command: `from`, where its arguments start; `part`, its masked arguments up to the end
+// of its command (`;`, a pipe, `&&`, a new line; never the `&` of `2>&1`); `cut` when its output goes to a pipe or a
+// file, which may drop git's `[branch sha]` line.
+const commitParts = (command) => {
+  const mask = masked(command);
+  return [...mask.matchAll(/\bgit(?:\s+-[Cc]\s+\S+|\s+--?[\w-]+(?:=\S*)?)*\s+commit\b/g)].map((m) => {
+    const from = m.index + m[0].length;
+    const end = mask.slice(from).search(/[;\n|]|&&|(?<!>)&(?![>&])/);
+    const part = mask.slice(from, end < 0 ? undefined : from + end);
+    const cut = (end >= 0 && mask[from + end] === "|" && mask[from + end + 1] !== "|") || /(?:^|\s)[1&]?>>?(?!&)/.test(part);
+    return { from, part, cut };
+  });
+};
+
+// A message's subject as git's `%s` gives it: its first paragraph, lines joined.
+const subjectOf = (text) => text.trim().split(/\r?\n\s*\r?\n/)[0].split(/\r?\n/).map((l) => l.trim()).join(" ");
+
+// The body of the first heredoc in `text` (`<<'EOF'`, `<<-EOF`): its lines up to its end line; null without one.
+const heredocOf = (text) => /<<-?\s*(['"]?)(\w+)\1[^\n]*\n([\s\S]*?)\n[ \t]*\2[ \t]*(?:\n|\)|$)/.exec(text)?.[3] ?? null;
+
+// The subject of each `git commit` of a shell command: from its first `-m` (or `--message`), a heredoc inside it
+// (`-m "$(cat <<'EOF' …)"`) read; else from `-F -` fed by a heredoc, or from the file of `-F` (`--file`) that `read`
+// returns, a literal path only (`$T/msg.txt` gives none).
+export const commitSubjects = (command, read = () => null) => {
   const mask = masked(command);
   const subjects = [];
-  for (const m of mask.matchAll(/\bgit(?:\s+-[Cc]\s+\S+|\s+--?[\w-]+(?:=\S*)?)*\s+commit\b/g)) {
-    const from = m.index + m[0].length;
-    const end = mask.slice(from).search(/[;&|\n]/);
-    const part = mask.slice(from, end < 0 ? undefined : from + end);
+  for (const { from, part } of commitParts(command)) {
+    let text = null;
     const flag = /(?:^|\s)(?:-[A-Za-z]*m|--message)(?:=|\s*)(?=["'])/.exec(part);
-    if (!flag) continue;
-    const at = from + flag.index + flag[0].length;
-    const quote = command[at];
-    const close = mask.indexOf(quote, at + 1);
-    let text = command.slice(at + 1, close);
-    // Inside double quotes the shell drops the backslash before `"`, `\`, `$` and a backtick.
-    if (quote === '"') text = text.replace(/\\(["\\$`])/g, "$1");
-    const subject = text.trim().split(/\r?\n\s*\r?\n/)[0].split(/\r?\n/).map((l) => l.trim()).join(" ");
+    if (flag) {
+      const at = from + flag.index + flag[0].length;
+      const quote = command[at];
+      text = command.slice(at + 1, mask.indexOf(quote, at + 1));
+      // Inside double quotes the shell drops the backslash before `"`, `\`, `$` and a backtick.
+      if (quote === '"') text = text.replace(/\\(["\\$`])/g, "$1");
+      text = heredocOf(text) ?? text;
+    } else {
+      const file = /(?:^|\s)(?:-[A-Za-z]*F|--file)(?:=|\s*)(\S+)/.exec(part)?.[1];
+      if (file === "-") text = part.includes("<<") ? heredocOf(command.slice(from)) : null;
+      else if (file && !/[$`"'*?~]/.test(file)) text = read(file);
+    }
+    const subject = text ? subjectOf(text) : "";
     if (subject) subjects.push(subject);
   }
   return subjects;
@@ -733,15 +757,25 @@ const RECENT_MS = 10 * 60 * 1000;
 // The commits a `git commit` command made, oldest first; null when git cannot be read.
 // git prints `[branch sha] subject` for each loud commit: those shas are this command's, never another session's
 // that landed meanwhile. A quiet commit (`-q`) or an output cut by a pipe (`| tail -3`) prints none: a recent
-// commit whose subject is one of the command's `-m` subjects is then this command's. An output where git says it
-// committed nothing takes none of them, and only a command whose subjects cannot be read falls back to HEAD.
+// commit whose subject is one of the command's subjects (`-m`, a heredoc, a readable `-F` file) is then this
+// command's. An output where git says it committed nothing takes none. A command whose subjects cannot be read
+// falls back to a recent HEAD when its output may be cut; a loud, uncut one with no `[branch sha]` made none.
 export const commitsOf = (root, command, response) => {
   const out = response == null ? "" : JSON.stringify(response);
   const printed = [...out.matchAll(/\[[^\]\s]+(?: \(root-commit\))? ([0-9a-f]{7,40})\]/g)].map((m) => m[1]);
-  const subjects = commitSubjects(command);
+  const read = (file) => {
+    try {
+      // Git Bash writes `/c/…` for `C:/…`.
+      return readFileSync(resolve(root, process.platform === "win32" ? file.replace(/^\/([a-z])\//i, "$1:/") : file), "utf8");
+    } catch {
+      return null;
+    }
+  };
+  const subjects = commitSubjects(command, read);
   const isQuiet = /\s(?:-[A-Za-z]*q|--quiet)\b/.test(masked(command));
+  const mayBeCut = response == null || isQuiet || commitParts(command).some((p) => p.cut);
   const failed = /nothing (?:added )?to commit|no changes added to commit|(?:"|\\n)(?:error|fatal):/.test(out);
-  if (printed.length === 0 && subjects.length === 0 && response != null && !isQuiet) return [];
+  if (printed.length === 0 && subjects.length === 0 && (failed || !mayBeCut)) return [];
   const log = git(root, ["log", "-30", "--format=%h%x09%cI%x09%s%x00%B%x1e", "HEAD"]);
   if (log === null) return null;
   const recent = log.split("\x1e").map((entry) => entry.replace(/^\s+/, "")).filter(Boolean).map((entry) => {
@@ -752,7 +786,9 @@ export const commitsOf = (root, command, response) => {
   const isPrinted = (sha) => printed.some((p) => p.startsWith(sha) || sha.startsWith(p));
   const bySubject = (c) => !failed && subjects.includes(c.subject) && Date.now() - Date.parse(c.at) < RECENT_MS;
   let found = recent.filter((c) => isPrinted(c.sha) || bySubject(c));
-  if (found.length === 0 && printed.length === 0 && subjects.length === 0 && recent[0]) found = [recent[0]];
+  // shortcut: "made during the command" is read as made in the last 10 minutes, so another session's commit on a
+  // shared checkout in that window is taken too; a PreToolUse timestamp of the command would narrow it.
+  if (found.length === 0 && printed.length === 0 && subjects.length === 0 && recent[0] && Date.now() - Date.parse(recent[0].at) < RECENT_MS) found = [recent[0]];
   // A subject made twice (a commit, then a retry) is this command's once: its newest.
   const seen = new Set();
   found = found.filter((c) => isPrinted(c.sha) || (!seen.has(c.subject) && seen.add(c.subject)));

@@ -2,6 +2,19 @@
 
 Why each change to the ops export exists. Newest first. The export's history before this plugin is in `plugins/selo-flow/CHANGELOG.md` (2.0.0 to 2.0.3).
 
+## 2026-11-18 — selo-feed 3.5.1: a commit whose message comes from a file, its output cut, is recorded
+
+Session a47d1d2c (selo-ops, 2026-11-18) landed a branch as 8ce5793 with `git commit --only -F $T/msg.txt -- $F 2>&1 | tail -3`, and its export recorded no commit. `commitsOf` returned [] before reading git log: no `[branch sha]` line (cut by `tail -3`) and no `-m` subject. The 3.0.2 entry meant `HEAD` as the fallback for `-F` and a heredoc; that guard defeated it for any loud command. A heredoc inside `-m "$(cat <<'EOF' …)"` gave a wrong subject (`$(cat <<'EOF' feat…`) that never matched either.
+
+- **Subjects read further**: a heredoc inside `-m`, `-F -` fed by a heredoc, and the file of `-F` (`--file`) when its path is literal and readable from the root. A recent commit with that subject is the command's, as with `-m`.
+- **`HEAD` fallback**, for a command whose subjects stay unreadable (`-F $T/msg.txt`): only when its output may be cut (quiet, a pipe, a redirect, no response), never on an output saying nothing was committed, and only for a commit of the last 10 minutes. A loud, uncut command with no `[branch sha]` line still records none.
+- **Segments**: a commit's arguments no longer end at the `&` of `2>&1`.
+- **Limit**: another session's commit on a shared checkout, in those 10 minutes, can be taken by the `HEAD` fallback.
+- **Unchanged**: the schema version, `[branch sha]` lines, `-m` subjects.
+- Contract: `docs/revamp-2.0.0/ops-export.md` decision 15.
+
+Machines: `claude plugin update selo-feed@selo --scope user`, then a new session. Version 3.5.1.
+
 ## 2026-11-18 — selo-feed 3.5.0: a resumed subagent is counted once
 
 The usage review of 2026-11-17 (selo-ops, `.planning/reference/usage-review-2026-11-17.md`) recomputed a week's tokens from the transcripts: the export said 10.2M output and 2,291M cache read, the transcripts 7.6M and 1,639M (+34 % / +40 %). In one session, 19 subagent runs stood for 12 agents. A subagent continued by `SendMessage` starts again under its `agentId`: `SubagentStart` opened a new run for it, `SubagentStop` set the whole transcript on that newest run, and the older run kept its earlier full read. `/v1/stats` in Selo Ops inherited the error.
