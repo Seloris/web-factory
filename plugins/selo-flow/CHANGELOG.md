@@ -2,6 +2,19 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-18 — selo-flow 3.8.0: SELO_MODE and SELO_QUESTIONS replace SELO_COMMIT, SELO_PILOT and SELO_LAND
+
+Three settings mixed two axes: `SELO_PILOT=auto` made `pilot` autonomous and, through it, skipped the fastlane's commit yes, so a person who wanted no questions but kept validating commits had no setting for it, and one who wanted the business questions only had none either. Blueprint `.planning/blueprints/2026-11-18-mode-questions.md`.
+
+- **`SELO_MODE`**, the approvals: `manual` (default) asks a fastlane's commit yes on `baseBranch` and a landing's yes; `supervised` commits without asking, the landing asks; `auto` asks neither. The blueprint's commit and a build's stage commits stay yes-free.
+- **`SELO_QUESTIONS`**, the questions: `none` | `business` | `all` (default), the default of the run option **`--questions none|business|all`** on `pilot`, `blueprint`, `grill`, `build`, `fastlane`. `none` is the old autonomous mode; `business`: the grill asks the business questions at the start (`pilot` runs it with the person), then each step runs as autonomous and stops only on an unforeseen business choice, nothing committed, `pilot` asking and running the step again. `--autonomous` stays accepted as `--questions none`; skills and `Next:` lines write `--questions`.
+- **The axes are independent:** `--questions none` under `manual` still asks the fastlane's commit yes; under `pilot` the subagent stops ready to commit and the orchestrator shows the messages and commits on the yes, the relay a landing uses.
+- **`settings.mjs`** prints `{ routing, mode, questions, commit, land }` (`commit`, `land` derived from `mode`; `pilot` dropped). For one version, with no new key: `SELO_LAND=auto` → `auto`, else `SELO_COMMIT=auto` → `supervised`; `SELO_PILOT=auto` → `none`.
+- **Per project:** the same `env` block in `{project}/.claude/settings.local.json`, with Claude Code's precedence and its limits, said in the cheatsheet.
+- Also ships the model hook's deny (the entry below), committed without its bump.
+
+Projects: `claude plugin update selo-flow@selo --scope project`, then a new session; rename the keys of your `env` block (the old ones are read for this version only). Version 3.8.0.
+
 ## 2026-11-18 — the model hook denies instead of rewriting
 
 In auto mode the classifier refused the first Agent call of selo-ops session 5c44343f (explorer, reviewer): « a hook changed this call's input after auto mode reviewed it ». `agent-model.mjs` no longer prints `updatedInput`: a call whose `model` differs from its role's, or names none, is denied with the expected model in the reason; a call already on its model passes untouched. The skills keep passing the role's model, so the deny is the exception. Tests: model already right (no output), model missing (deny naming the model).

@@ -1,6 +1,6 @@
 # Cheat sheet
 
-Sessions open at the project's root (or at a worktree of it) with the plugin loaded. Skills carry the plugin's prefix: `/selo-flow:…`. Subcommands are plain words after the command (`/selo-flow:setup update`, `/selo-flow:run web demo`); options are `--{name}` at the end (`/selo-flow:pilot {request} --fastlane --autonomous`); typing `/selo:` shows each command's arguments. Every rule lives in `reference/rules.md`; this page lists the commands.
+Sessions open at the project's root (or at a worktree of it) with the plugin loaded. Skills carry the plugin's prefix: `/selo-flow:…`. Subcommands are plain words after the command (`/selo-flow:setup update`, `/selo-flow:run web demo`); options are `--{name}` at the end (`/selo-flow:pilot {request} --fastlane --questions none`); typing `/selo:` shows each command's arguments. Every rule lives in `reference/rules.md`; this page lists the commands.
 
 ## Which path?
 
@@ -17,8 +17,8 @@ Sessions open at the project's root (or at a worktree of it) with the plugin loa
 | Have a free sentence routed to its lane | `"SELO_ROUTING": "on"` in your `~/.claude/settings.json` (below): a free change request runs `/selo-flow:pilot`; a new session after the change |
 | Try changes one by one on the running app, commit once at the end | `/selo-flow:fastlane {request} --iterate`: no test, review or commit until « on valide » |
 | A new page or entity, several pages, beyond about 300 lines of code | `/selo-flow:blueprint {request}`, then `/selo-flow:build {blueprint}` |
-| Let it choose the lane and do everything, no click | `"SELO_PILOT": "auto"` in your settings (below): every `pilot` run is autonomous; or Selo Ops' « Autonome » box: `/selo-flow:pilot {request} --autonomous` (or `{blueprint}` to resume); ` --mockup` alone, ` --mockup {file}`, ` --fastlane`, ` --blueprint`, ` --until-blueprint`, ` --no-browser`, ` --worktree [{name}]` |
-| Run a command in a worktree, new or existing | ` --worktree` (a new one) or ` --worktree {name}` at the end of the prompt, before ` --autonomous` (below, "Worktrees") |
+| Let it choose the lane and do everything, no question | `"SELO_QUESTIONS": "none"` in your settings (below): every `pilot` run is autonomous; or `/selo-flow:pilot {request} --questions none` (Selo Ops' « Autonome » box; `--questions business` asks the business questions first; `{blueprint}` to resume); the approvals are `SELO_MODE`; ` --mockup` alone, ` --mockup {file}`, ` --fastlane`, ` --blueprint`, ` --until-blueprint`, ` --no-browser`, ` --worktree [{name}]` |
+| Run a command in a worktree, new or existing | ` --worktree` (a new one) or ` --worktree {name}` at the end of the prompt, before ` --questions` (below, "Worktrees") |
 | Review recent work, a range, files | `/selo-flow:review` (or `/selo-flow:review {range or files}`) |
 | Review a blueprint before building it, or a built one | `/selo-flow:review blueprint {blueprint}`, `/selo-flow:review {blueprint}` |
 | Check a page or domain sheet against the code | `/selo-flow:review {slug}` (lists its open blueprints too) |
@@ -45,7 +45,7 @@ flowchart TD
     land --> push
 ```
 
-`/selo-flow:pilot` picks the lane and runs it here, with that lane's questions; with ` --autonomous` it runs it with no question (each step a fresh subagent), and in a worktree stops ready to land. A fastlane that meets a new page or entity, or a second page, stops before its commit and proposes `/selo-flow:blueprint {same request}`; a new rule of its own page goes in its spec delta.
+`/selo-flow:pilot` picks the lane and runs it here, with that lane's questions; with ` --questions none` it runs it with no question (each step a fresh subagent; ` --questions business`: the business questions first), and in a worktree stops ready to land. A fastlane that meets a new page or entity, or a second page, stops before its commit and proposes `/selo-flow:blueprint {same request}`; a new rule of its own page goes in its spec delta.
 
 ## Fastlane
 
@@ -60,7 +60,7 @@ The page's code is read, then each component touched: tests first, build + full 
 - `/selo-flow:mockup {request}` → `.planning/mockups/{date}-{name}.html`, one self-contained file (the skin's tokens and recipes inlined), one plate per state and width, shown as an Artifact or in the browser pane. Each turn ends on `Autre chose, ou on valide ?`. Validated, it gets `<meta name="selo:mockup" content="validated">` beside its `<title>` (removed while `revise` iterates it again) and stays uncommitted: the lane given ` --mockup {file}` (or `/selo-flow:pilot {request} --mockup {file}`) commits it with its work and its browser test compares the page with it. Selo Ops lists the uncommitted mockups that carry the meta.
 - In a worktree (`/selo-flow:mockup {request} --worktree`, or a session opened there), the validated file is committed on the branch at once, and its `Next:` line carries ` --worktree {name}` so the build lands there.
 - `/selo-flow:fastlane {request} --iterate`: on the base branch it asks first whether to move to a worktree (not with ` --worktree` on the prompt). The app runs on the slot; each turn one change, built, no test, review or commit. « On valide »: the spec delta from the final state, the tests, the review, the full suites, the browser test, then the commits on one yes.
-- Both need you. Iterate never runs in autonomous mode. A validated mockup can be built in it: `/selo-flow:pilot {request} --mockup {file} --autonomous`; with ` --mockup` alone, `pilot` has it drawn first (in autonomous mode by a subagent: the session shows it and carries your changes), asks `Autre chose, ou on valide ?` each turn, then builds it.
+- Both need you. Iterate never runs in autonomous mode. A validated mockup can be built in it: `/selo-flow:pilot {request} --mockup {file} --questions none`; with ` --mockup` alone, `pilot` has it drawn first (in autonomous mode by a subagent: the session shows it and carries your changes), asks `Autre chose, ou on valide ?` each turn, then builds it.
 
 ## Blueprint lane
 
@@ -77,7 +77,7 @@ The page's code is read, then each component touched: tests first, build + full 
 
 The session places the request (a fix, or one page with every component behind it, its FRs and BRs new or changed, no new page or entity, about 300 lines of code or less: the fastlane; else the blueprint), says the lane and its prompt in one line, then runs it here: the blueprint's grill and one yes, or the fastlane's commit yes. Typing `/selo-flow:pilot` is the yes on the lane. To force a lane, type that lane's command. ` --mockup .planning/mockups/{file}`: built from a validated mockup, passed to the lane picked; a file without the validated meta stops.
 
-` --autonomous`, added by Selo Ops' « Autonome » box (never typed; your `SELO_PILOT=auto` stands for it on every `pilot` run): every question takes its recommended answer, listed as Business decisions (at most five, first in the report) and Technical defaults. Needs the `auto` or `acceptEdits` permission mode with the components' commands allowed. Stops on a real blocker only, and after the blueprint of a new UX feature whose product choices the request left open (no decisions stated, no mockup): you check its decisions first; `/selo-flow:pilot {blueprint} --autonomous` resumes at its Progress.
+` --questions none` (Selo Ops' « Autonome » box; your `SELO_QUESTIONS` stands for it on every `pilot` run without the option; the old ` --autonomous` reads the same): every question takes its recommended answer, listed as Business decisions (at most five, first in the report) and Technical defaults. ` --questions business`: the grill asks you the business questions first, here; then the same, technical choices taken alone, and a step stops to ask you only on an unforeseen business choice. ` --questions all` (the default): interactive. The questions never touch the approvals: under `SELO_MODE=manual` a fastlane's commits still wait for your yes, relayed by the session. Needs the `auto` or `acceptEdits` permission mode with the components' commands allowed. Stops on a real blocker only, and after the blueprint of a new UX feature whose product choices the request left open (no decisions stated, no mockup): you check its decisions first; `/selo-flow:pilot {blueprint} --questions none` resumes at its Progress.
 
 ## Worktrees
 
@@ -87,7 +87,7 @@ The session places the request (a fix, or one page with every component behind i
 /selo-flow:try web --worktree due-date
 ```
 
-Without ` --worktree`, a command runs where the session was opened: the branch there decides between the base branch (commits as you go) and the worktree variant (commits on its branch, one squashed landing on your yes). With it (last option before ` --autonomous`), the session enters the worktree before anything else and stays there: a new one when no name is given (`pilot`, `fastlane`, `blueprint`, `build`, `mockup`: named from the request or the blueprint), else the existing one of that name (its folder's last segment, or its branch; `review`, `try` and `run` take a name only), created under that name when none exists. It says so in one line: `Worktree {name} · branch {branch} · slot {n}` (the slot its last run took, `no slot yet` before the first). A step that ends in a worktree writes ` --worktree {name}` into its `Next:` lines and names the worktree and its slot in their summary, so the next step runs there from any session; a mockup or a blueprint committed there is found there only, and a lane that misses one says which worktree holds it.
+Without ` --worktree`, a command runs where the session was opened: the branch there decides between the base branch (commits as you go) and the worktree variant (commits on its branch, one squashed landing on your yes). With it (last option before ` --questions`), the session enters the worktree before anything else and stays there: a new one when no name is given (`pilot`, `fastlane`, `blueprint`, `build`, `mockup`: named from the request or the blueprint), else the existing one of that name (its folder's last segment, or its branch; `review`, `try` and `run` take a name only), created under that name when none exists. It says so in one line: `Worktree {name} · branch {branch} · slot {n}` (the slot its last run took, `no slot yet` before the first). A step that ends in a worktree writes ` --worktree {name}` into its `Next:` lines and names the worktree and its slot in their summary, so the next step runs there from any session; a mockup or a blueprint committed there is found there only, and a lane that misses one says which worktree holds it.
 
 ## Your settings
 
@@ -97,9 +97,8 @@ Yours, not the project's, in the `env` block of `~/.claude/settings.json`; a new
 {
   "env": {
     "SELO_ROUTING": "on",
-    "SELO_COMMIT": "auto",
-    "SELO_PILOT": "auto",
-    "SELO_LAND": "auto",
+    "SELO_MODE": "supervised",
+    "SELO_QUESTIONS": "business",
     "SELO_MODELS": "lean",
     "SELO_MODEL_REVIEWER": "fable"
   }
@@ -107,11 +106,11 @@ Yours, not the project's, in the `env` block of `~/.claude/settings.json`; a new
 ```
 
 - `SELO_ROUTING=on`: a free sentence asking to change the application runs `/selo-flow:pilot` on it; a continuation, an answer or a question passes untouched.
-- `SELO_COMMIT=auto`: a fastlane on the base branch commits without showing its messages for your yes. The iterate mode's « on valide » still asks its yes, and so does a worktree's landing.
-- Both together are the old `routing: auto`: a free sentence that ends in commits with no yes.
-- `SELO_PILOT=auto`: every `/selo-flow:pilot` run is autonomous, typed or routed: one session orchestrates, each step a fresh subagent, no question (a mockup's loop aside), commits on the base branch with no yes. Needs the `auto` or `acceptEdits` permission mode. To get the questions once, type the lane's command (`/selo-flow:fastlane`, `/selo-flow:blueprint`).
-- `SELO_LAND=auto`: a worktree's landing is squashed on the base branch without your yes by the session in the base checkout that lands it, shown once made. A conflict, a dirty file in the main checkout or a red suite still stops it.
-- `SELO_ROUTING=on` with `SELO_PILOT=auto`: you ask in a sentence, the session ends with the work on the base branch (in a worktree, ready to land: a session in the base checkout lands it, without your yes with `SELO_LAND=auto`). You read the Business decisions in its report, after the commits.
+- `SELO_MODE`, the approvals: `manual` (default) asks your yes on a fastlane's commits on the base branch and on a worktree's landing; `supervised` commits without asking, the landing still asks; `auto` asks neither (the landing squashed by the session in the base checkout that lands it, shown once made; a conflict, a dirty file in the main checkout or a red suite still stops it). The iterate mode's « on valide » always asks its yes; a blueprint asks its yes, its build's commits never.
+- `SELO_QUESTIONS`, the questions, the default of `pilot`'s ` --questions`: `all` (default) interactive; `business` the business questions asked first, then each step a fresh subagent that asks nothing more unless it meets an unforeseen business choice; `none` no question (a mockup's loop aside). Needs the `auto` or `acceptEdits` permission mode unless `all`. To get the questions once, type the lane's command (`/selo-flow:fastlane`, `/selo-flow:blueprint`) or ` --questions all`.
+- The two are independent: `SELO_QUESTIONS=none` with `SELO_MODE=manual` still asks a fastlane's commit yes. `SELO_ROUTING=on`, `SELO_QUESTIONS=none` and `SELO_MODE=auto`: you ask in a sentence, the session ends with the work on the base branch (in a worktree, ready to land, landed without your yes by a session in the base checkout); you read the Business decisions in its report, after the commits.
+- The old keys, read for one version when the new one is absent: `SELO_LAND=auto` is `SELO_MODE=auto`, `SELO_COMMIT=auto` is `supervised`, `SELO_PILOT=auto` is `SELO_QUESTIONS=none`.
+- **Per project:** the same `env` block in `{project}/.claude/settings.local.json` (never committed) wins over your `~/.claude/settings.json`, per variable: Claude Code's order is managed > `--settings` > the project's local file > the project's shared `.claude/settings.json` > yours. A shared project's `env` waits for the workspace to be trusted. A worktree session reads the main checkout's local file, except on Windows, where it reads the worktree's own `.claude/settings.local.json`; a landing runs in the base checkout and sees the main one.
 - `SELO_MODELS`: the models' preset, `standard` (default: opus to plan, code and review, haiku to run and search) or `lean` (sonnet codes). `SELO_MODEL_{PLANNER|IMPLEMENTER|REVIEWER|RUNNER|EXPLORER}`: one role's model, the others keep the preset (`docs/manifest.md`, "Models").
 
 ## Running the app

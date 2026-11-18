@@ -21,6 +21,13 @@ Pages: none · Domain: none · Components: `selo-flow`, `selo-feed`
 - Precedence, checked 2026-11-18 on code.claude.com/docs/en/settings and /env-vars → managed > `--settings` > project local > shared project > user; an `env` block follows these levels, per variable. Limits, said in the cheatsheet: a shared project's `env` waits for workspace trust; in a worktree the local file is the main checkout's, except on Windows, where a worktree session reads its own `.claude/settings.local.json` (a landing runs in the base checkout and sees the main one).
 - Left as they are → `docs/revamp-2.6.0/`, `docs/revamp-2.0.0/proto/` (history); worktree squash/landing entries (a later blueprint); `SELO_ROUTING`, `SELO_MODELS`, `SELO_MODEL_{ROLE}`.
 
+### Decided during build
+- An empty `SELO_MODE` or `SELO_QUESTIONS` (`""`)? → read as absent, so the old key migrates (an `env` entry emptied is an unset one, not a typo).
+- Where `business` and the commit relay are written down → rules' **Autonomous mode** (two bullets `none` / `business`, then what still reaches the person), `pilot`'s new **Business questions** section and **Fastlane** step 3, each lane skill's autonomous section; `grill --questions business` asks the business questions only (it is how `pilot` runs the grill).
+- The blueprint's own commit under `business` → no grill in the blueprint step (the request carries `pilot`'s grill answers); a business question it leaves open stops the step, nothing written.
+- A build stopped by an unforeseen business choice under `business` → the stage's files left uncommitted, earlier stages kept; the rerun resumes at Progress and records the answer under Decided during build.
+- `f3bd0b3` (model hook deny) shipped without a version bump → 3.8.0 carries it; its CHANGELOG entry left as written.
+
 ## Stages
 1. selo-flow — `feat(mode-questions): selo-flow — SELO_MODE and SELO_QUESTIONS replace SELO_COMMIT, SELO_PILOT and SELO_LAND, --questions on the run` (readers: `settings.mjs` and its test, `rules.md` Three lanes · Where commits go · Autonomous mode · Silence is not approval, skills `pilot` `fastlane` `build` `blueprint` `grill`, `cheatsheet.md`, `README.md`, `templates/CLAUDE.md`, root `README.md`; `lane-hint.mjs` reads `routing` only; version 3.7.2 → 3.8.0, CHANGELOG)
 2. selo-feed — `feat(mode-questions): selo-feed — a run's mode read from --questions and SELO_QUESTIONS, business exported` (`ops.mjs` and its tests, `register.tsx`, `ops-export.md`; version 3.5.2 → 3.6.0, CHANGELOG)
@@ -30,7 +37,7 @@ Pages: none · Domain: none · Components: `selo-flow`, `selo-feed`
 - selo-feed: `ops.test.mjs`: `--questions none` / `--autonomous` / `pilot` under `SELO_QUESTIONS=none` or `SELO_PILOT=auto` → `autonomous`; `--questions business` and `pilot` under `SELO_QUESTIONS=business` → `business`; `--questions all` → null; a fastlane under `SELO_QUESTIONS=none` → null.
 
 ## Progress
-- [ ] Stage 1 — selo-flow
+- [x] Stage 1 — selo-flow
 - [ ] Stage 2 — selo-feed
 - [ ] Review
 - [ ] Spec merged
