@@ -2,6 +2,16 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-18 — selo-flow 3.5.0: one implementer to the end, a browser test sized to the change
+
+The usage review of 2026-11-17 (selo-ops, `.planning/reference/usage-review-2026-11-17.md`): in an autonomous blueprint, the implementer stood for 60 % of the output and 80 % of the cache read. It ran twice: the build, the reviewer, then a fresh build with ` --review` that reloaded the whole context (one session: 92k then 86k output). The browser test, from its first call on, weighed about 16 % of the lane's output and 33 % of its cache read: 543 browser calls over 23 sessions, many for a change of a few lines.
+
+- **`pilot`**: a review's findings go back to the implementer that built the work, with SendMessage, as the mockup step already does: `--review {findings}` to the build, `fix findings …` to the fastlane. A fresh subagent only when SendMessage is missing.
+- **`build`** step 9 and **`fastlane`** step 7 say so: the subagent goes on with its context.
+- **The browser test is proportionate** (`rules.md`, **Three lanes**): none when the work changed no front file; one scenario and a screenshot for a small UI change (one view, about 50 lines of front code); the scenarios the change needs otherwise. At most two rounds of fixes, then what fails is reported. A review's fix pass runs it again only when its fixes changed a front. `build` step 11 and `fastlane` step 9 point to it.
+
+Projects: `claude plugin update selo-flow@selo --scope project`, then a new session. Version 3.5.0.
+
 ## 2026-11-18 — selo-flow 3.4.0: the lane goes by size, and no explorer when the lane is known
 
 The usage review of 2026-11-17 (selo-ops, `.planning/reference/usage-review-2026-11-17.md`, 194 sessions over a week): 12 of the 23 autonomous blueprints carried 230 lines of code or less (one of them 10 lines, one a fix), at about twice the output and the time of a fastlane of the same size, sent there by the rule « a new business rule is a blueprint ». The lane-choice explorer ran on every `pilot` request, 5 to 12 % of each lane's output, even when an orchestrator had already written a detailed request with its decisions.

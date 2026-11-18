@@ -85,19 +85,19 @@ Every step is one call of the Agent tool: `subagent_type: general-purpose`, `run
 - what was not run, and why;
 - blockers and points left open.
 
-The orchestrator never opens the files a report names, the blueprint's Progress aside.
+The orchestrator never opens the files a report names, the blueprint's Progress aside. A review's findings go back to the implementer that built the work, with SendMessage (loaded first when it is deferred), as the **Mockup step** does: it keeps its context instead of reloading it. A fresh subagent only when SendMessage is missing.
 
 #### Fastlane
 
 1. One subagent (`models.implementer`): `/selo-flow:fastlane {request} --autonomous` (` --mockup {file}` and ` --worktree {name}` before ` --autonomous` when given, plus ` --no-browser`). It codes, updates the spec, runs the full suites and the browser test, and commits.
-2. When it says it skipped the review (no Agent tool): spawn `reviewer` (`models.reviewer`) on the commits it made, and on findings one more subagent: `/selo-flow:fastlane fix findings of the review of {commits}: {findings} --autonomous`, committed as `fix({page}): review — {summary}`.
+2. When it says it skipped the review (no Agent tool): spawn `reviewer` (`models.reviewer`) on the commits it made, and on findings send them to the same implementer: `fix findings of the review of {commits}: {findings}`, committed as `fix({page}): review — {summary}`, its browser test again only when the fixes changed a front. Without SendMessage, one more subagent: `/selo-flow:fastlane fix findings of the review of {commits}: {findings} --autonomous`.
 
 When it finds a new page or entity, or a second page, the lane choice missed, it stops before committing and says so: run the blueprint lane on the same request (with its ` --mockup {file}`), and say it in the report's first line.
 
 #### Blueprint lane
 
 1. **Blueprint** (`models.planner`): `/selo-flow:blueprint {request} --autonomous` (` --mockup {file}` and ` --worktree {name}` before ` --autonomous` when given: the blueprint cites the mockup under `## Mockup`, so the build compares with it). It runs `grill` in autonomous mode, skipped when the request already carries its decisions. Ends with the blueprint committed; its report gives the path and the stages. Stop here on ` --until-blueprint`.
-2. **Build** (`models.implementer`): `/selo-flow:build {blueprint} --autonomous` (plus ` --no-browser`, and ` --worktree {name}` before ` --autonomous` when given): every stage chained, one commit each. When it reports `review needed` (no Agent tool): spawn `reviewer` (`models.reviewer`) on the blueprint's work, as `review` scopes it, then run the build again with ` --review {findings}` (` --review none` for a clean review): it fixes, runs the full suites and the browser test, and merges the delta.
+2. **Build** (`models.implementer`): `/selo-flow:build {blueprint} --autonomous` (plus ` --no-browser`, and ` --worktree {name}` before ` --autonomous` when given): every stage chained, one commit each. When it reports `review needed` (no Agent tool): spawn `reviewer` (`models.reviewer`) on the blueprint's work, as `review` scopes it, then send the same implementer ` --review {findings}` (` --review none` for a clean review): it goes on at its step 9, fixes, runs the full suites and the browser test, and merges the delta. Without SendMessage, the build again in a fresh subagent, the same ` --review {findings}` on its prompt.
 
 ### Worktree landing
 

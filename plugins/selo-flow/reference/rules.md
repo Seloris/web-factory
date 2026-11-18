@@ -38,6 +38,14 @@ Two ways for the person to see a change before it is final; both need the person
 
 Every lane ends the same way: one review of the whole work, the full suites of the touched components (through `runner`), the browser test of a touched front, the commit(s). The browser test runs on the front's demo when it has `commands.demo`, else on its dev server (`commands.serve`, or the "Local run" of its `CLAUDE.md`): it is never skipped for want of a demo. Only the person skips it: ` --no-browser`.
 
+**The browser test is proportionate** to what the work changed in a front:
+
+- **none** when the work changed no file of a front component (an api alone, a spec, a script): said `not run (no front change)`;
+- **one scenario and one screenshot** for a small UI change: one view, about 50 lines of front code or less;
+- **the scenarios the change needs** otherwise (a blueprint's `browser:` line).
+
+At most two rounds of fixes after the first run: what still fails then is reported with the lane's result (open in autonomous mode), never a third round. A review's fix pass runs it again only when its fixes changed a front, on the scenarios they touch.
+
 ## Running the app
 
 One script starts a project's components: `node ${CLAUDE_PLUGIN_ROOT}/scripts/run.mjs [component … | all] [--demo]`, from the root, behind `/selo-flow:run`, `try` and the project's `selo-run.mjs` (`node selo-run.mjs`, outside a session). Never start a component's server another way when it has a `serve` or a `demo` command.
