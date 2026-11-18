@@ -22,3 +22,5 @@ Shared, versioned memory for every agent and every teammate. It holds stable pro
 ## Known failing tests
 
 Tests that already fail on the base branch, independently of the current work. When a test fails, check this list first: if it is here, do not investigate it or re-run it without your changes to prove it, just mention it in the report. Add a test here once you have proven it fails without your changes; remove it when it is fixed.
+
+- `plugins/selo-flow/tests/spec-check.test.mjs` › `specPath`: `specPath("todo", fixtures/merge)` returns `.planning/pages/todo.md`, not the domain sheet; fails on main with spec-check untouched (seen 2026-11-18, mode-questions build).

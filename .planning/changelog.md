@@ -1,0 +1,7 @@
+# Changelog
+
+What changed in the application, for someone who reads no spec. One entry per piece of work that reaches the base branch, written by the work's last commit; never edited afterwards. Newest day first, newest entry first under its day. Format: `- {Added|Changed|Fixed} — {one or two sentences from the user's side: what they can now see or do}.`, then ` ([blueprint](blueprints/{file}))` for a blueprint's work.
+
+## 2026-11-18
+
+- Changed — Two settings replace three: `SELO_MODE` (manual, supervised, auto) says which commits and landings wait for your yes, `SELO_QUESTIONS` (none, business, all) how many questions a run asks you, also set per run with `--questions`; asking no questions no longer skips your commit yes. ([blueprint](blueprints/2026-11-18-mode-questions.md))

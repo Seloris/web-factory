@@ -44,4 +44,4 @@ Pages: none · Domain: none · Components: `selo-flow`, `selo-feed`
 - [x] Stage 1 — selo-flow
 - [x] Stage 2 — selo-feed
 - [x] Review
-- [ ] Spec merged
+- [x] Spec merged
