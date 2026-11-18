@@ -44,7 +44,7 @@ Each step below that changes the substep marks it, as the rules' **Marks** say (
 9. **Browser test, on the last stage, by default** when a front the work changed has a `url`, proportionate as the rules' **Three lanes** says (none when no front file changed: `not run (no front change)`; one scenario and a screenshot for a small UI change): follow `try` with the scenarios the change needs, on the demo when the component has `commands.demo`, else on its dev server: never skipped for want of a demo; with a mockup, compared with it. Fix what it reveals, then re-run step 6, at most two rounds; what still fails is reported. ` --no-browser` skips it: say `not run (no browser)` in the report.
 10. **Integration tests are never run** unless the person asks, naming them, in this session: give the `integration_tests` command filtered on the page (`{filter}`).
 11. **Commit**, one per component, as **Where commits go** says, naming the files: code, tests, the spec delta, the handoff file or the regenerated client, the mockup (with the front's component), and in the last commit the work's entry of `.planning/changelog.md` (the rules' **The changelog**: a `feat` or `fix`, or a change the user sees; none for a refactor, tests, tooling or docs), shown with the messages. Message: the announced subject (rules' **Commits**: `{type}({page}): {summary}`, `{type}({page}): {component} — {summary}` when several components), and in the body the Business decisions, the Technical defaults and the `Spec:` line, checked with `spec-check {slug} --cite "…"` first. Review fixes in a component already committed go in their own commit, `fix({page}): review — {summary}`, with its own `Spec:` line. On `baseBranch`, first read the person's setting: `node ${CLAUDE_PLUGIN_ROOT}/scripts/settings.mjs` (never guess it): unless its `commit` is `auto`, show every commit's message in a code block and commit them all on the person's one yes; an unasked spec delta is asked in that same question. With `commit: auto`, commit without showing the messages; an unasked spec delta is still asked (one grouped question) before this commit, never after. In a worktree the commits go on its branch without a question (step 12's landing is the yes).
-12. **Worktree.** On a branch other than `baseBranch`, the fastlane ends with the landing of the rules' **Where commits go** (sync, then the recap and the one commit's message, the squash on the person's yes, or at once with their `land: auto` of `scripts/settings.mjs`); it has no delta to merge.
+12. **Worktree.** On a branch other than `baseBranch`, the fastlane ends ready to land, as the rules' **Where commits go** says (**Who lands**): sync, then the recap and the one commit's message, and step 4's commands for a session in the base checkout, no question; it has no delta to merge.
 13. **Report and stop:** what was implemented, the tests written, the verify results, the review findings (fixed and open), the spec delta, the browser-test result, the integration-test command, then the done footer. Next prompt: `/selo-flow:fastlane fix findings {numbers} of the review` when findings stay open (with ` --worktree {name}` when the work is still on a worktree's branch, not yet landed: autonomous mode's stop ready to land; after a landing, without: the rules' **The next steps**); none otherwise.
 
 ## Iterate mode
@@ -60,7 +60,7 @@ The prompt ends with ` --iterate`: the person tries changes on the running app, 
    - step 3's spec delta, written from the final state against the spec as it was at the start, never from the turns' history;
    - step 5's tests for the final behaviour, the tests the loop broke fixed (mark `tests`);
    - steps 6 to 10 as above;
-   - step 11: the bootstrap first, then the components' commits, their messages shown in code blocks, all made on the person's one yes, whatever `SELO_COMMIT` says (this yes is the validation); in a worktree, committed on its branch without a question, then step 12's landing (its yes as step 12 says).
+   - step 11: the bootstrap first, then the components' commits, their messages shown in code blocks, all made on the person's one yes, whatever `SELO_COMMIT` says (this yes is the validation); in a worktree, committed on its branch without a question, then step 12.
 
 ## Autonomous mode
 
@@ -70,7 +70,7 @@ The prompt ends with ` --autonomous` (sent by `pilot`). As the rules' **Autonomo
 - Step 11 commits with no yes and no read of the person's settings, on `baseBranch` too.
 - An ambiguity or an unasked spec delta is settled without asking and recorded in the commit body and the report (Business decisions or Technical defaults). One with no defensible answer stops the work, nothing committed.
 - Review findings not fixed are listed as open, never asked. Integration tests are never run.
-- In a worktree the fastlane stops ready to land: synced, the landing's recap and message in the report, no squash (`pilot` lands it: on the person's yes, or at once with their `SELO_LAND=auto`).
+- In a worktree the fastlane stops ready to land: synced, the landing's recap and message in the report, no squash (a session in the base checkout lands it, **Who lands**).
 - The report lists the Business decisions first, then what is left open; no next prompt (`pilot` gives it).
 
 ## Rules

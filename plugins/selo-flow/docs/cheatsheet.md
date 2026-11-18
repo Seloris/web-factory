@@ -40,12 +40,12 @@ flowchart TD
     build --> end1
     end1 --> where{Branch?}
     where -- "base branch" --> done["Commits on the base branch<br/><i>a blueprint: delta merged, docs(name): spec merged</i><br/><i>the changelog entry in the last commit</i>"]
-    where -- "worktree" --> land["Landing: sync, delta merged,<br/>ONE squashed commit on your yes"]
+    where -- "worktree" --> land["Ready to land: sync, delta merged;<br/>a session in the base checkout makes<br/>ONE squashed commit on your yes,<br/>then removes the worktree"]
     done --> push([A human pushes])
     land --> push
 ```
 
-`/selo-flow:pilot` picks the lane and runs it here, with that lane's questions; with ` --autonomous` it runs it with no question (each step a fresh subagent), and in a worktree stops on the landing's yes (none with `SELO_LAND=auto`). A fastlane that meets a new page or entity, or a second page, stops before its commit and proposes `/selo-flow:blueprint {same request}`; a new rule of its own page goes in its spec delta.
+`/selo-flow:pilot` picks the lane and runs it here, with that lane's questions; with ` --autonomous` it runs it with no question (each step a fresh subagent), and in a worktree stops ready to land. A fastlane that meets a new page or entity, or a second page, stops before its commit and proposes `/selo-flow:blueprint {same request}`; a new rule of its own page goes in its spec delta.
 
 ## Fastlane
 
@@ -67,7 +67,7 @@ The page's code is read, then each component touched: tests first, build + full 
 1. `/selo-flow:blueprint {request}` → `.planning/blueprints/{date}-{name}.md`: a short grill, then one screen: the spec delta, Business decisions, Technical defaults, stages and their commit subjects, tests, Progress.
 2. Read the delta and the stage subjects, say **yes**: one commit. The page and domain specs are untouched.
 3. `/selo-flow:build {blueprint}`: every stage chained, one commit each (`Spec: pending (…)`), the decisions it takes under `### Decided during build`, then the review, the full suites, the browser test, and the delta merged into `.planning/pages/` and `.planning/domain/` (`docs({name}): spec merged`). ` --stage N` runs one stage; ` --no-browser` skips the browser test.
-4. In a worktree (a branch other than the base branch): the build ends with the landing, one squashed commit on the base branch on your yes. A blueprint committed there is found there: its `Next:` line carries ` --worktree {name}`.
+4. In a worktree (a branch other than the base branch): the build ends ready to land, with the commands. A session started in the base checkout lands it (a worktree session cannot run git there): one squashed commit on the base branch on your yes, then the worktree and its branch removed. A blueprint committed there is found there: its `Next:` line carries ` --worktree {name}`.
 
 ## Pilot
 
@@ -110,8 +110,8 @@ Yours, not the project's, in the `env` block of `~/.claude/settings.json`; a new
 - `SELO_COMMIT=auto`: a fastlane on the base branch commits without showing its messages for your yes. The iterate mode's « on valide » still asks its yes, and so does a worktree's landing.
 - Both together are the old `routing: auto`: a free sentence that ends in commits with no yes.
 - `SELO_PILOT=auto`: every `/selo-flow:pilot` run is autonomous, typed or routed: one session orchestrates, each step a fresh subagent, no question (a mockup's loop aside), commits on the base branch with no yes. Needs the `auto` or `acceptEdits` permission mode. To get the questions once, type the lane's command (`/selo-flow:fastlane`, `/selo-flow:blueprint`).
-- `SELO_LAND=auto`: a worktree's landing is squashed on the base branch without your yes, shown once made. A conflict, a dirty file in the main checkout or a red suite still stops it.
-- `SELO_ROUTING=on` with `SELO_PILOT=auto` (and `SELO_LAND=auto` in worktrees): you ask in a sentence, the session ends with the work on the base branch. You read the Business decisions in its report, after the commits.
+- `SELO_LAND=auto`: a worktree's landing is squashed on the base branch without your yes by the session in the base checkout that lands it, shown once made. A conflict, a dirty file in the main checkout or a red suite still stops it.
+- `SELO_ROUTING=on` with `SELO_PILOT=auto`: you ask in a sentence, the session ends with the work on the base branch (in a worktree, ready to land: a session in the base checkout lands it, without your yes with `SELO_LAND=auto`). You read the Business decisions in its report, after the commits.
 - `SELO_MODELS`: the models' preset, `standard` (default: opus to plan, code and review, haiku to run and search) or `lean` (sonnet codes). `SELO_MODEL_{PLANNER|IMPLEMENTER|REVIEWER|RUNNER|EXPLORER}`: one role's model, the others keep the preset (`docs/manifest.md`, "Models").
 
 ## Running the app

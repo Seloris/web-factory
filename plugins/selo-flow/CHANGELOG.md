@@ -2,6 +2,16 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-18 — selo-flow 3.7.0: a landing removes its worktree, and is run from the base checkout
+
+The usage review of 2026-11-17 (selo-ops, `.planning/reference/usage-review-2026-11-17.md`): 21 worktrees stayed on disk, all clean, all landed on main, and git called them unmerged because the landing squashes. The rules left their removal to the person or the desktop app, which does not do it. And a session running inside a worktree cannot run git on the base checkout: Claude Code's isolation refuses `git -C {checkout}`. Its landing question could never be acted on there: 8 landings took a dedicated session started in the base checkout, while the worktree session stayed « awaiting answer ».
+
+- **Who lands** (`rules.md`, **Where commits go**): the session that worked in the worktree runs the sync, the delta merge and the landing's recap, then stops ready to land, with step 4's exact commands in a code block and the done footer (`· not merged`). It asks no landing question. A session started in the base checkout runs step 4 on the person's yes (at once with `SELO_LAND=auto`).
+- **Step 4** then removes the worktree and its branch once the squashed commit succeeded: `git worktree remove`, then `git branch -D`. Never `--force`: a refused remove is said and keeps both.
+- `build`, `fastlane`, `pilot` (description, **Worktree landing**, **Report**, **Rules**), `rules.md` (**Autonomous mode**) and the cheatsheet say it.
+
+Projects: `claude plugin update selo-flow@selo --scope project`, then a new session. Version 3.7.0.
+
 ## 2026-11-18 — selo-flow 3.6.0: an autonomous UX novelty stops at its blueprint
 
 The usage review of 2026-11-17 (selo-ops, `.planning/reference/usage-review-2026-11-17.md`): about 8 % of a week's output went to work built then undone the same day, a UX feature whose product choices an autonomous run had taken alone (a « Vérificateur » worker, then 43 worker sessions, removed with two migrations; « Analyser le bug » replaced by « Faire un retour »). The grill ran in autonomous mode, every question on its recommended answer, and the build followed at once.

@@ -1,6 +1,6 @@
 ---
 name: pilot
-description: "selo picks the lane of a free request (the fastlane, or the blueprint lane), or resumes a committed blueprint. Interactive by default: the lane said in one line, then run in this session with its own questions and yeses. --autonomous (or the person's SELO_PILOT=auto): no question, each step a fresh subagent (blueprint, then build: stages, review, browser test, spec merged); in a worktree, stops ready to land and asks the one yes of the landing (none with SELO_LAND=auto). --mockup {file} builds a validated /selo-flow:mockup, passed to the lane picked; --mockup alone draws the mockup first (in autonomous mode a subagent draws it, the person's changes relayed), then builds it once validated; --fastlane / --blueprint force the lane; --until-blueprint stops once the blueprint is committed (so does an autonomous run on a new UX feature with open product choices and no decisions stated); --no-browser skips the browser test; --worktree [name] runs it in a new or an existing worktree."
+description: "selo picks the lane of a free request (the fastlane, or the blueprint lane), or resumes a committed blueprint. Interactive by default: the lane said in one line, then run in this session with its own questions and yeses. --autonomous (or the person's SELO_PILOT=auto): no question, each step a fresh subagent (blueprint, then build: stages, review, browser test, spec merged); in a worktree, stops ready to land, the squash commands given for a session in the base checkout. --mockup {file} builds a validated /selo-flow:mockup, passed to the lane picked; --mockup alone draws the mockup first (in autonomous mode a subagent draws it, the person's changes relayed), then builds it once validated; --fastlane / --blueprint force the lane; --until-blueprint stops once the blueprint is committed (so does an autonomous run on a new UX feature with open product choices and no decisions stated); --no-browser skips the browser test; --worktree [name] runs it in a new or an existing worktree."
 argument-hint: "[request | blueprint] [--mockup [{file}]] [--fastlane | --blueprint] [--worktree [{name}]] [--autonomous] …"
 ---
 
@@ -9,7 +9,7 @@ argument-hint: "[request | blueprint] [--mockup [{file}]] [--fastlane | --bluepr
 selo picks the lane; the person validates, or leaves. Two modes:
 
 - **Interactive** (no suffix): the lane is placed by this session, said in one line, then run here, as if the person had typed its prompt.
-- **Autonomous** (` --autonomous`, or the person's `SELO_PILOT=auto`): the session is the orchestrator: it runs the steps one after another, each as a fresh subagent, and reads only their reports. No question, a mockup's loop and the landing of a worktree aside.
+- **Autonomous** (` --autonomous`, or the person's `SELO_PILOT=auto`): the session is the orchestrator: it runs the steps one after another, each as a fresh subagent, and reads only their reports. No question, a mockup's loop aside.
 
 **The mode.** Without the suffix, read the person's settings first: `node ${CLAUDE_PLUGIN_ROOT}/scripts/settings.mjs` (never guess them). `pilot: auto`: the autonomous mode, as if the prompt ended with ` --autonomous`, said in one line (`Autonomous (SELO_PILOT=auto)`). Else interactive. A person who wants the questions once types the lane's own command.
 
@@ -49,13 +49,13 @@ A behaviour question the drawing raised is passed on with the request to the lan
    - **Fastlane** for a fix, or a change on one page: every component behind it (an api and its front together), its domain sheets, its FRs and BRs new or changed, estimated at about 300 lines of code or less.
    - **Blueprint** otherwise: a new page, a new entity, several pages, or beyond about 300 lines.
 2. **Say the lane** in one line: the lane, its exact prompt (`/selo-flow:fastlane {request}`, `/selo-flow:blueprint {request}`, `/selo-flow:build {blueprint}`), and why. Having typed `/selo-flow:pilot` is the yes on the lane: no question.
-3. **Run the lane**: call its skill with the Skill tool (`selo-flow:fastlane`, `selo-flow:blueprint` or `selo-flow:build`, the prompt of step 2 as its args, plus ` --mockup {file}`, ` --no-browser` and ` --worktree {name}` when given), never by reading its `SKILL.md` alone: Selo Ops sees the lane through that call. Then follow it as if the person had typed that prompt: its questions, its yeses (the blueprint's one yes, the fastlane's commit yes on `baseBranch`), its landing in a worktree, its done footer and `Next:` lines.
+3. **Run the lane**: call its skill with the Skill tool (`selo-flow:fastlane`, `selo-flow:blueprint` or `selo-flow:build`, the prompt of step 2 as its args, plus ` --mockup {file}`, ` --no-browser` and ` --worktree {name}` when given), never by reading its `SKILL.md` alone: Selo Ops sees the lane through that call. Then follow it as if the person had typed that prompt: its questions, its yeses (the blueprint's one yes, the fastlane's commit yes on `baseBranch`), its stop ready to land in a worktree, its done footer and `Next:` lines.
 
 The blueprint lane stops at the blueprint's commit, as `/selo-flow:blueprint` does: its footer gives `/selo-flow:pilot {file}` as the next step; pilot does not chain the build. A fastlane that stops because the change needs a blueprint: say so in one line, then call `selo-flow:blueprint` on the same request (with its ` --mockup {file}` and ` --worktree {name}`).
 
 ## Autonomous mode
 
-The orchestrator never reads or writes the project's code, never asks the person (the **Mockup step**'s loop and the landing of a worktree aside), and stops only on a real blocker. With ` --worktree`, it enters the worktree itself before its first step, so every subagent starts there, and passes the option on to each step. A blueprint given as input that is untracked is a draft: committed as it stands (`docs({name}): blueprint — {summary}`), then built.
+The orchestrator never reads or writes the project's code, never asks the person (the **Mockup step**'s loop aside), and stops only on a real blocker. With ` --worktree`, it enters the worktree itself before its first step, so every subagent starts there, and passes the option on to each step. A blueprint given as input that is untracked is a draft: committed as it stands (`docs({name}): blueprint — {summary}`), then built.
 
 ### Prerequisites
 
@@ -103,7 +103,7 @@ When it finds a new page or entity, or a second page, the lane choice missed, it
 
 ### Worktree landing
 
-On a branch other than `baseBranch`, the last step stops ready to land (synced; for a blueprint, the delta merged and the full suites run again). The orchestrator ends its turn with the landing of the rules' **Where commits go**, step 3: the branch and its commits, the decisions taken during the build first, the Business decisions, the final `Spec:` line, and the exact message of the one commit in a code block, as the last text of the turn. On the person's yes, it runs step 4 itself (the squash from the checkout that holds `baseBranch`), then the done footer. With the person's `land: auto` (`node ${CLAUDE_PLUGIN_ROOT}/scripts/settings.mjs`, `SELO_LAND=auto`): no question; it runs step 4 at once, and the report shows the landing as made (the same recap and message). A stop of step 4 (a dirty file in the main checkout, a refused squash) is reported as it is, the branch left ready to land.
+On a branch other than `baseBranch`, the last step stops ready to land (synced; for a blueprint, the delta merged and the full suites run again). The orchestrator works in the worktree, so it cannot land (the rules' **Who lands**): its report gives the landing of **Where commits go**, step 3 (the branch and its commits, the decisions taken during the build first, the Business decisions, the final `Spec:` line, the exact message of the one commit in a code block), then step 4's commands in a code block, real values filled in (the dirty check, the squash, the commit, the worktree's and the branch's removal), then the done footer. No question, whatever `SELO_LAND` says: a session started in the base checkout lands it.
 
 ### Report
 
@@ -114,7 +114,7 @@ To the person, in `language.chat`, normal prose:
 3. The `Spec:` lines of the run's commits, from the reports (other sessions may share the branch: no `git log` range).
 4. What was not run, and why.
 5. The points left open.
-6. The landing question in a worktree (with `land: auto`, the landing made); else the done footer, one line per commit of the run.
+6. In a worktree, the landing and step 4's commands (**Worktree landing**); then the done footer, one line per commit of the run (`· not merged` in a worktree).
 
 After ` --until-blueprint` or a UX novelty's stop, the next prompt: `/selo-flow:pilot {blueprint} --autonomous`, with ` --worktree {name}` before ` --autonomous` when the run was in a worktree (the rules' **The next steps**: the blueprint is committed on its branch alone).
 
@@ -126,6 +126,6 @@ On a stop: report the step and the error or open questions as given; revert noth
 
 ### Rules
 
-- Never a question to the person, the mockup's loop and the landing's yes aside: every decision belongs to a subagent.
+- Never a question to the person, the mockup's loop aside: every decision belongs to a subagent.
 - The hard rules hold through every subagent: never push, never run `integration_tests`.
 - A report that pastes a file is summarised, never acted on line by line.
