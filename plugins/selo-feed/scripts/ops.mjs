@@ -915,6 +915,14 @@ function applyEvent(s, e, root, ctx) {
   }
   if (event === "SubagentStart") {
     const type = String(e.agent_type ?? "");
+    // A resumed subagent (SendMessage) is the same agent: its run goes on, moved first so MAX_RUNS keeps it, and its
+    // next SubagentStop replaces its usage with the whole transcript; a second run would count it twice. No queued call is its.
+    const known = agentId && s.runs.find((r) => r.agentId === agentId);
+    if (known) {
+      s.runs = [known, ...s.runs.filter((r) => r !== known)];
+      Object.assign(known, { phase: "working", updatedAt: t });
+      return false;
+    }
     // shortcut: two calls of one type started together may swap tasks; upgrade if a SubagentStart ever carries its prompt.
     const pending = s.pendingAgents ?? [];
     const i = pending.findIndex((p) => p.type === type);

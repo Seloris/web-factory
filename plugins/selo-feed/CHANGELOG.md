@@ -2,6 +2,16 @@
 
 Why each change to the ops export exists. Newest first. The export's history before this plugin is in `plugins/selo-flow/CHANGELOG.md` (2.0.0 to 2.0.3).
 
+## 2026-11-18 — selo-feed 3.5.0: a resumed subagent is counted once
+
+The usage review of 2026-11-17 (selo-ops, `.planning/reference/usage-review-2026-11-17.md`) recomputed a week's tokens from the transcripts: the export said 10.2M output and 2,291M cache read, the transcripts 7.6M and 1,639M (+34 % / +40 %). In one session, 19 subagent runs stood for 12 agents. A subagent continued by `SendMessage` starts again under its `agentId`: `SubagentStart` opened a new run for it, `SubagentStop` set the whole transcript on that newest run, and the older run kept its earlier full read. `/v1/stats` in Selo Ops inherited the error.
+
+- **`SubagentStart`** of a known `agent_id`: no new run. The agent's run goes on (`working`, moved first so `MAX_RUNS` keeps it) and takes no queued Agent call, which belongs to another subagent. Its next `SubagentStop` replaces its `usage` with the whole transcript, as before.
+- **Unchanged:** the schema version, a first `SubagentStart`, the session's totals (moved by the difference, as before).
+- Contract: `docs/revamp-2.0.0/ops-export.md` §3, decision 38.
+
+Machines: `claude plugin update selo-feed@selo --scope user`, then a new session. Version 3.5.0.
+
 ## 2026-11-17 — selo-feed 3.4.0: a `pilot` run under `SELO_PILOT=auto` is an orchestrator
 
 selo-flow 3.2.0 lets the person's `SELO_PILOT=auto` stand for ` --autonomous` on every `pilot` run. The export read the mode from the prompt's suffix alone, so such a run was not seen as an orchestrator and did not take its subagents' skill and step.

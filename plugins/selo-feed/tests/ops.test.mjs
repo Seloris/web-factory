@@ -534,6 +534,34 @@ test("usage: read at Stop, settled at the next prompt, an Esc'd turn caught, a s
   assert.equal(s.usage.calls, 7);
 });
 
+test("usage: a resumed subagent goes on in its run, its usage replaced, never added", () => {
+  const { dir } = project();
+  const ops = mkdtempSync(join(tmpdir(), "selo-ops-dir-"));
+  const base = { session_id: "s5r", cwd: dir };
+  const session = () => JSON.parse(readFileSync(join(ops, "sessions", "s5r.json"), "utf8"));
+  const agentFile = join(ops, "agent-a1.jsonl");
+  const side = (text) => text.trim().split("\n").map((l) => row({ ...JSON.parse(l), isSidechain: true, agentId: "a1" })).join("");
+  const stop = () => hook(ops, { ...base, hook_event_name: "SubagentStop", agent_id: "a1", agent_transcript_path: agentFile, last_assistant_message: "Done." });
+  hook(ops, { ...base, hook_event_name: "UserPromptSubmit", prompt: "/selo-flow:pilot due dates --autonomous" });
+  hook(ops, { ...base, hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { description: "implementer · build", prompt: "Build it", subagent_type: "general-purpose" } });
+  hook(ops, { ...base, hook_event_name: "SubagentStart", agent_id: "a1", agent_type: "general-purpose" });
+  writeFileSync(agentFile, side(promptRow("Build it") + callRow("x1", 10) + callRow("x2", 10)));
+  stop();
+  // A second Agent call of the same type is queued while the first is resumed: its task stays queued.
+  hook(ops, { ...base, hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { description: "reviewer · other", prompt: "Other", subagent_type: "general-purpose" } });
+  hook(ops, { ...base, hook_event_name: "SubagentStart", agent_id: "a1", agent_type: "general-purpose" });
+  let s = session();
+  const runs = s.runs.filter((r) => r.agentId === "a1");
+  assert.equal(runs.length, 1, "one run per agent");
+  assert.deepEqual([s.runs[0].agentId, runs[0].phase, runs[0].task], ["a1", "working", "implementer · build"]);
+  assert.deepEqual(s.pendingAgents.map((p) => p.task), ["reviewer · other"]);
+  writeFileSync(agentFile, side(promptRow("Build it") + callRow("x1", 10) + callRow("x2", 10) + promptRow("Fix the findings") + callRow("x3", 10)));
+  stop();
+  s = session();
+  assert.equal(s.runs.find((r) => r.agentId === "a1").usage.calls, 3);
+  assert.equal(s.usage.calls, 3, "the session's totals count the whole transcript once");
+});
+
 test("a <task-notification> prompt keeps the main run, its request and its phase (§5.5)", () => {
   const { dir } = project();
   const ops = mkdtempSync(join(tmpdir(), "selo-ops-dir-"));
