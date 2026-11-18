@@ -72,7 +72,7 @@ No explorer when the lane is given: ` --fastlane`, ` --blueprint` or ` --until-b
 - **Fastlane** for a fix, or a change on one page: every component behind it (an api and its front together), its domain sheets, its FRs and BRs new or changed, estimated at about 300 lines of code or less.
 - **Blueprint** otherwise: a new page, a new entity, several pages, or beyond about 300 lines.
 
-**A UX novelty**, whatever its size: a new screen, view or interaction the person will see, with product choices left open (what it shows, where, how it behaves), when the request states no decisions and gives no validated ` --mockup {file}`. It takes the blueprint lane and stops once its blueprint is committed, as ` --until-blueprint`: choices taken alone and built at once are the work most often undone.
+**A UX novelty**, whatever its size: a new screen, view or interaction the person will see, with product choices left open (what it shows, where, how it behaves), when the request states no decisions and gives no validated ` --mockup {file}`. It takes the blueprint lane and stops once its blueprint is committed, as ` --until-blueprint`: choices taken alone and built at once are the work most often undone. A forced ` --fastlane` wins over it; under ` --blueprint` it still applies, judged from the request.
 
 Its reason, in one line, opens the report.
 
@@ -94,7 +94,7 @@ The orchestrator never opens the files a report names, the blueprint's Progress 
 1. One subagent (`models.implementer`): `/selo-flow:fastlane {request} --autonomous` (` --mockup {file}` and ` --worktree {name}` before ` --autonomous` when given, plus ` --no-browser`). It codes, updates the spec, runs the full suites and the browser test, and commits.
 2. When it says it skipped the review (no Agent tool): spawn `reviewer` (`models.reviewer`) on the commits it made, and on findings send them to the same implementer: `fix findings of the review of {commits}: {findings}`, committed as `fix({page}): review — {summary}`, its browser test again only when the fixes changed a front. Without SendMessage, one more subagent: `/selo-flow:fastlane fix findings of the review of {commits}: {findings} --autonomous`.
 
-When it finds a new page or entity, or a second page, the lane choice missed, it stops before committing and says so: run the blueprint lane on the same request (with its ` --mockup {file}`), and say it in the report's first line.
+When it finds a new page or entity, or a second page (a fix may span several), the lane choice missed, it stops before committing and says so: run the blueprint lane on the same request (with its ` --mockup {file}`), and say it in the report's first line.
 
 #### Blueprint lane
 
@@ -103,7 +103,7 @@ When it finds a new page or entity, or a second page, the lane choice missed, it
 
 ### Worktree landing
 
-On a branch other than `baseBranch`, the last step stops ready to land (synced; for a blueprint, the delta merged and the full suites run again). The orchestrator works in the worktree, so it cannot land (the rules' **Who lands**): its report gives the landing of **Where commits go**, step 3 (the branch and its commits, the decisions taken during the build first, the Business decisions, the final `Spec:` line, the exact message of the one commit in a code block), then step 4's commands in a code block, real values filled in (the dirty check, the squash, the commit, the worktree's and the branch's removal), then the done footer. No question, whatever `SELO_LAND` says: a session started in the base checkout lands it.
+On a branch other than `baseBranch`, the last step stops ready to land (synced; for a blueprint, the delta merged and the full suites run again). The orchestrator works in the worktree, so it cannot land (the rules' **Who lands**): its report gives the landing of **Where commits go**, step 3 (the branch and its commits, the decisions taken during the build first, the Business decisions, the final `Spec:` line, the exact message of the one commit in a code block), then step 4's commands in a code block, real values filled in (the dirty check, the squash, the commit, the worktree's and the branch's removal), then the done footer. It computes `{files}` itself, in the worktree, after the run's last commit (review fixes included): `git diff --name-only --no-renames {baseBranch}...{branch}`; never the list of a step's report, which a later fix may outgrow. No question, whatever `SELO_LAND` says: a session started in the base checkout lands it.
 
 ### Report
 

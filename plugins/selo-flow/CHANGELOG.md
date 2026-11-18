@@ -2,6 +2,16 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-18 — selo-flow 3.7.1: the landing's files computed after the review's fixes
+
+In an autonomous fastlane in a worktree, the subagent stops ready to land before `pilot` reviews its commits; a review fix may then add a file. Pasting the file list of that first report into step 4's `commit --only -- {files}` would leave the new file staged in the base checkout, out of the squashed commit.
+
+- **`pilot`, Worktree landing**: the orchestrator computes `{files}` itself in the worktree, after the run's last commit (`git diff --name-only --no-renames {baseBranch}...{branch}`).
+- **Who lands**: the session in the base checkout runs step 4 as written and computes `{files}` again; the list it was given is the expected one.
+- Wording: a forced ` --fastlane` wins over the UX-novelty stop, ` --blueprint` keeps it; the recap line's example no longer names a landing as a build's question; `pilot` says a fix may span several pages, as `rules.md` does.
+
+Projects: `claude plugin update selo-flow@selo --scope project`, then a new session. Version 3.7.1.
+
 ## 2026-11-18 — selo-flow 3.7.0: a landing removes its worktree, and is run from the base checkout
 
 The usage review of 2026-11-17 (selo-ops, `.planning/reference/usage-review-2026-11-17.md`): 21 worktrees stayed on disk, all clean, all landed on main, and git called them unmerged because the landing squashes. The rules left their removal to the person or the desktop app, which does not do it. And a session running inside a worktree cannot run git on the base checkout: Claude Code's isolation refuses `git -C {checkout}`. Its landing question could never be acted on there: 8 landings took a dedicated session started in the base checkout, while the worktree session stayed « awaiting answer ».
