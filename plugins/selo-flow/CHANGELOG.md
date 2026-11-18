@@ -2,6 +2,10 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-18 — selo-flow 3.9.1: the landing names the base branch refs/heads/{baseBranch}
+
+The first end-to-end landing test, in selo-ops, failed at `landing.mjs add`: that repository has a remote called `main`, so `main...{branch}` was ambiguous and git refused it. `landing.mjs` now diffs `refs/heads/{base}...HEAD` (test added), and `rules.md` (worktree variant) names the base branch `refs/heads/{baseBranch}` in every git command of the landing.
+
 ## 2026-11-18 — selo-flow 3.9.0: a worktree squashes itself and queues its landing; a base-checkout session lands it
 
 A worktree's work stopped "ready to land" with a block of step-4 commands for the person to copy into a session in the base checkout, and a git conflict at that point stopped and asked. Selo Ops wants to land worktrees through its dev agent, and a person running several worktrees wants conflicts handled like a developer would. Blueprint `.planning/blueprints/2026-11-18-landing-queue.md`.

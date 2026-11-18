@@ -122,3 +122,9 @@ test("an unknown worktree on landing, fail or remove exits non-zero", () =>
       assert.match(out.stderr, /no landing entry for nope/);
     }
   }));
+
+test("add reads the files when a remote is named like the base branch", () =>
+  withRepo(({ main, wt }) => {
+    git(main, "update-ref", "refs/remotes/main/main", "HEAD");
+    assert.deepEqual(json(run(main, "add", wt, "--base", "main")).files, ["b.txt"]);
+  }));

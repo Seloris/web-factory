@@ -60,7 +60,8 @@ export const add = (path, { base, blueprint, changelog }) => {
     sha: git(top, "rev-parse", "--short", "HEAD"),
     subject: git(top, "log", "-1", "--format=%s"),
     body: git(top, "log", "-1", "--format=%b"),
-    files: git(top, "diff", "--name-only", "--no-renames", `${base}...${branch}`).split(/\r?\n/).filter(Boolean),
+    // refs/heads: a remote or tag named like the base branch makes the bare name ambiguous.
+    files: git(top, "diff", "--name-only", "--no-renames", `refs/heads/${base}...HEAD`).split(/\r?\n/).filter(Boolean),
     readyAt: new Date().toISOString(),
     status: "ready",
     reason: null,
