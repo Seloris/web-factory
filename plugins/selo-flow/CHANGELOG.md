@@ -2,6 +2,10 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-18 — the model hook denies instead of rewriting
+
+In auto mode the classifier refused the first Agent call of selo-ops session 5c44343f (explorer, reviewer): « a hook changed this call's input after auto mode reviewed it ». `agent-model.mjs` no longer prints `updatedInput`: a call whose `model` differs from its role's, or names none, is denied with the expected model in the reason; a call already on its model passes untouched. The skills keep passing the role's model, so the deny is the exception. Tests: model already right (no output), model missing (deny naming the model).
+
 ## 2026-11-18 — selo-flow 3.7.2: a landing lifts a stale worktree lock before removing the worktree
 
 Claude Code locks the worktrees it creates (`claude session {name} (pid N)`) and leaves the lock when its session ends without unlocking. selo-ops' landing session a47d1d2c then failed step 4: `fatal: cannot remove a locked working tree, lock reason: claude session agent-row-controls (pid 7244)`, pid 7244 dead, its session 950d2b5f ended; the worktree stayed.

@@ -2,9 +2,10 @@
 // PreToolUse hook on Agent / Task: a subagent of a selo project runs on its role's model, the person's setting
 // (SELO_MODELS, SELO_MODEL_{ROLE}: manifest.mjs, resolveModels), whatever the call names. `selo-flow:reviewer` and `selo-flow:runner` always take their role's model; `Explore` and
 // `Plan` take theirs only when the call names none; any other agent is untouched. The skills keep passing the
-// role's model: this hook is the guard, not the source. It prints `updatedInput` (every field of the call
-// kept, `model` replaced) and no permission decision; nothing when the model is already right, outside a
-// selo project, or on a manifest that fails to parse. Always exits 0.
+// role's model: this hook is the guard, not the source. A wrong or missing model is denied with the expected
+// model in the reason, never rewritten: a hook changing the input after auto mode's classifier reviewed it makes
+// the classifier refuse the call. Nothing when the model is already right, outside a selo project, or on a
+// manifest that fails to parse. Always exits 0.
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findRoot, readManifest } from "./manifest.mjs";
@@ -41,8 +42,10 @@ export function hookOutput(event, env = process.env) {
     if (!input || !AGENT_ROLES[input.subagent_type]) return null;
     const root = findRoot(event.cwd ?? process.cwd());
     if (root === null) return null;
-    const updatedInput = enforceModel(input, readManifest(root, { env }).models);
-    return updatedInput === null ? null : { hookSpecificOutput: { hookEventName: "PreToolUse", updatedInput } };
+    const fixed = enforceModel(input, readManifest(root, { env }).models);
+    if (fixed === null) return null;
+    const reason = `selo: a ${input.subagent_type} subagent runs on model "${fixed.model}" in this project (${named(input.model) ? `not "${input.model}"` : "none given"}). Call Agent again with model: "${fixed.model}".`;
+    return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } };
   } catch {
     return null;
   }

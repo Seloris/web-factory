@@ -20,6 +20,12 @@ const project = (yaml = "name: demo\ncomponents:\n  - name: api\n    path: api\n
   return dir;
 };
 
+// The model a deny output asks for, or null when the output is not a deny.
+const expected = (out) => {
+  const h = out?.hookSpecificOutput;
+  return h?.permissionDecision === "deny" ? /model: "([^"]+)"/.exec(h.permissionDecisionReason)?.[1] ?? null : null;
+};
+
 const event = (cwd, tool_input) => ({ hook_event_name: "PreToolUse", tool_name: "Agent", cwd, tool_input });
 
 // The person's own SELO_MODEL* never reach the script: only the `models` given.
@@ -60,14 +66,18 @@ test("enforceModel: every other field of tool_input kept", () => {
   assert.equal(input.model, "opus", "the call's input is not mutated");
 });
 
-test("hookOutput: the PreToolUse output, updatedInput only, no permission decision", () => {
+test("hookOutput: a wrong model is denied with the expected one, never rewritten", () => {
   const dir = project();
   try {
     const input = { subagent_type: "selo-flow:reviewer", description: "reviewer · work", prompt: "review", model: "sonnet" };
-    assert.deepEqual(hookOutput(event(dir, input), {}), { hookSpecificOutput: { hookEventName: "PreToolUse", updatedInput: { ...input, model: "opus" } } });
+    const out = hookOutput(event(dir, input), {}).hookSpecificOutput;
+    assert.equal(out.permissionDecision, "deny");
+    assert.equal(out.updatedInput, undefined, "the input is never rewritten");
+    assert.match(out.permissionDecisionReason, /model: "opus"/);
     mkdirSync(join(dir, "web", "src"), { recursive: true });
-    assert.equal(hookOutput(event(join(dir, "web", "src"), input), {})?.hookSpecificOutput.updatedInput.model, "opus", "selo.yaml found up the cwd");
-    assert.equal(hookOutput(event(dir, { ...input, model: "opus" }), {}), null, "already right");
+    assert.equal(expected(hookOutput(event(join(dir, "web", "src"), input), {})), "opus", "selo.yaml found up the cwd");
+    assert.equal(hookOutput(event(dir, { ...input, model: "opus" }), {}), null, "already right: no output, the call passes as written");
+    assert.equal(expected(hookOutput(event(dir, { subagent_type: "selo-flow:reviewer", prompt: "p" }), {})), "opus", "model missing");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -76,7 +86,7 @@ test("hookOutput: the PreToolUse output, updatedInput only, no permission decisi
 test("hookOutput: no setting gives the standard preset", () => {
   const dir = project();
   try {
-    assert.equal(hookOutput(event(dir, { subagent_type: "Explore", prompt: "p" }), {})?.hookSpecificOutput.updatedInput.model, "haiku");
+    assert.equal(expected(hookOutput(event(dir, { subagent_type: "Explore", prompt: "p" }), {})), "haiku");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -86,9 +96,9 @@ test("hookOutput: the person's lean preset", () => {
   const dir = project();
   const lean = { SELO_MODELS: "lean" };
   try {
-    assert.equal(hookOutput(event(dir, { subagent_type: "selo-flow:reviewer", model: "sonnet" }), lean)?.hookSpecificOutput.updatedInput.model, "opus");
-    assert.equal(hookOutput(event(dir, { subagent_type: "selo-flow:runner", model: "sonnet" }), lean)?.hookSpecificOutput.updatedInput.model, "haiku");
-    assert.equal(hookOutput(event(dir, { subagent_type: "Plan" }), lean)?.hookSpecificOutput.updatedInput.model, "opus");
+    assert.equal(expected(hookOutput(event(dir, { subagent_type: "selo-flow:reviewer", model: "sonnet" }), lean)), "opus");
+    assert.equal(expected(hookOutput(event(dir, { subagent_type: "selo-flow:runner", model: "sonnet" }), lean)), "haiku");
+    assert.equal(expected(hookOutput(event(dir, { subagent_type: "Plan" }), lean)), "opus");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -98,7 +108,7 @@ test("hookOutput: the person overriding one role", () => {
   const dir = project();
   const env = { SELO_MODEL_REVIEWER: "fable" };
   try {
-    assert.equal(hookOutput(event(dir, { subagent_type: "selo-flow:reviewer", model: "opus" }), env)?.hookSpecificOutput.updatedInput.model, "fable");
+    assert.equal(expected(hookOutput(event(dir, { subagent_type: "selo-flow:reviewer", model: "opus" }), env)), "fable");
     assert.equal(hookOutput(event(dir, { subagent_type: "selo-flow:runner", model: "haiku" }), env), null, "the other roles keep the preset");
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -108,7 +118,7 @@ test("hookOutput: the person overriding one role", () => {
 test("hookOutput: an unknown preset reads as standard", () => {
   const dir = project();
   try {
-    assert.equal(hookOutput(event(dir, { subagent_type: "selo-flow:reviewer", model: "sonnet" }), { SELO_MODELS: "nope" })?.hookSpecificOutput.updatedInput.model, "opus");
+    assert.equal(expected(hookOutput(event(dir, { subagent_type: "selo-flow:reviewer", model: "sonnet" }), { SELO_MODELS: "nope" })), "opus");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -139,12 +149,12 @@ test("script: prints the output from the person's environment, nothing on a brok
   try {
     const ok = run(JSON.stringify(event(dir, { subagent_type: "selo-flow:runner", prompt: "p", model: "opus" })));
     assert.equal(ok.status, 0);
-    assert.deepEqual(JSON.parse(ok.stdout), { hookSpecificOutput: { hookEventName: "PreToolUse", updatedInput: { subagent_type: "selo-flow:runner", prompt: "p", model: "haiku" } } });
+    assert.equal(expected(JSON.parse(ok.stdout)), "haiku");
     const right = run(JSON.stringify(event(dir, { subagent_type: "selo-flow:runner", model: "haiku" })));
     assert.equal(right.status, 0);
     assert.equal(right.stdout, "", "already right");
     const mine = run(JSON.stringify(event(dir, { subagent_type: "selo-flow:runner", model: "haiku" })), { SELO_MODEL_RUNNER: "sonnet" });
-    assert.equal(JSON.parse(mine.stdout).hookSpecificOutput.updatedInput.model, "sonnet", "the person's setting");
+    assert.equal(expected(JSON.parse(mine.stdout)), "sonnet", "the person's setting");
     const bad = run(JSON.stringify(event(broken, { subagent_type: "selo-flow:runner", model: "opus" })));
     assert.equal(bad.status, 0);
     assert.equal(bad.stdout, "", "broken manifest");

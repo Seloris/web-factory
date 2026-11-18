@@ -57,7 +57,7 @@ Not in `selo.yaml`: the models are the person's setting, not the project's (two 
 
 An unknown preset reads as `standard` and is reported in the resolved manifest's `warnings`. A `models` key left in `selo.yaml` (before 2.8.0) is an unknown key: `setup update` removes it and gives its roles as these lines.
 
-The plugin's agents carry no `model` in their frontmatter: the skill that spawns one passes the role's model. The plugin's `PreToolUse` hook on `Agent|Task` (`scripts/agent-model.mjs`) is the guard, not the source: it rewrites the call's `model` to its role's when they differ, every other field kept, and prints nothing when the model is already right, outside a selo project, or on a manifest that fails to parse:
+The plugin's agents carry no `model` in their frontmatter: the skill that spawns one passes the role's model. The plugin's `PreToolUse` hook on `Agent|Task` (`scripts/agent-model.mjs`) is the guard, not the source: it denies a call whose `model` differs from its role's, the reason giving the expected model (never a rewrite: auto mode refuses a call a hook changed), and prints nothing when the model is already right, outside a selo project, or on a manifest that fails to parse:
 
 | `subagent_type` | Role | When |
 |---|---|---|
