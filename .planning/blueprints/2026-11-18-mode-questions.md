@@ -27,6 +27,10 @@ Pages: none · Domain: none · Components: `selo-flow`, `selo-feed`
 - The blueprint's own commit under `business` → no grill in the blueprint step (the request carries `pilot`'s grill answers); a business question it leaves open stops the step, nothing written.
 - A build stopped by an unforeseen business choice under `business` → the stage's files left uncommitted, earlier stages kept; the rerun resumes at Progress and records the answer under Decided during build.
 - `f3bd0b3` (model hook deny) shipped without a version bump → 3.8.0 carries it; its CHANGELOG entry left as written.
+- A `pilot` run in `business` mode, for the export → an orchestrator too (`orchestrates`), since it spawns its steps as subagents.
+- `next.pilot` of a blueprint (`ops.mjs`, Selo Ops' « Pilot autonome » button) → left `--autonomous`, still accepted (Selo Ops' UI out of scope).
+- `ops.test.mjs`' interactive-pilot test read the machine's `SELO_PILOT=auto` → given an empty environment.
+- The band's `--no-browser` and `--worktree` (review finding) → placed before a trailing `--questions {v}` or `--autonomous`, as the rules order them.
 
 ## Stages
 1. selo-flow — `feat(mode-questions): selo-flow — SELO_MODE and SELO_QUESTIONS replace SELO_COMMIT, SELO_PILOT and SELO_LAND, --questions on the run` (readers: `settings.mjs` and its test, `rules.md` Three lanes · Where commits go · Autonomous mode · Silence is not approval, skills `pilot` `fastlane` `build` `blueprint` `grill`, `cheatsheet.md`, `README.md`, `templates/CLAUDE.md`, root `README.md`; `lane-hint.mjs` reads `routing` only; version 3.7.2 → 3.8.0, CHANGELOG)
@@ -38,6 +42,6 @@ Pages: none · Domain: none · Components: `selo-flow`, `selo-feed`
 
 ## Progress
 - [x] Stage 1 — selo-flow
-- [ ] Stage 2 — selo-feed
-- [ ] Review
+- [x] Stage 2 — selo-feed
+- [x] Review
 - [ ] Spec merged

@@ -2,6 +2,18 @@
 
 Why each change to the ops export exists. Newest first. The export's history before this plugin is in `plugins/selo-flow/CHANGELOG.md` (2.0.0 to 2.0.3).
 
+## 2026-11-18 — selo-feed 3.6.0: a run's mode read from --questions and SELO_QUESTIONS, `business` exported
+
+selo-flow 3.8.0 splits the person's settings into `SELO_MODE` (approvals) and `SELO_QUESTIONS` (questions), with the run option `--questions none|business|all`; `--autonomous` stays as `--questions none`. Blueprint `.planning/blueprints/2026-11-18-mode-questions.md`.
+
+- **`parsePrompt`**: `mode: "autonomous"` on `--questions none`, `--autonomous`, or a `pilot` prompt with neither under `SELO_QUESTIONS=none` (`SELO_PILOT=auto` while `SELO_QUESTIONS` is absent, for one version); `mode: "business"` on `--questions business`, or such a `pilot` under `SELO_QUESTIONS=business`; `--questions all`: null. The option wins over the setting.
+- **Orchestrator**: a `pilot` run in `business` mode takes its subagents' skills, as an autonomous one does.
+- **The band's toggles:** `--autonomous` skips a prompt that already carries `--questions`; `--no-browser` and `--worktree` go before a trailing `--questions {v}` or `--autonomous`, the order the skills read (they were appended after it).
+- `ops-export.md` adds `'business'` to the `mode` union. The schema version: unchanged.
+- A test of an interactive pilot passed the hook's environment through, so a machine with `SELO_PILOT=auto` saw it fail; it gives an empty one now.
+
+Machines: `claude plugin update selo-feed@selo --scope user`, then a new session. Version 3.6.0.
+
 ## 2026-11-18 — selo-feed 3.5.2: open questions before the done footer are an awaiting answer
 
 Session 37ce1b74 (selo-ops) ended an analysis on a « À trancher » list, then the done footer. `phaseOf` read the footer alone and flagged `job-done`, so Selo Ops archived the child (BR-40) before the person answered.

@@ -33,8 +33,8 @@ const SELO_PREFIX = /^selo(?:-flow)?:/;
 const skillOf = (name) => (name && Object.hasOwn(SKILLS, name) ? SKILLS[name] : null);
 // A run written before 2.5.0 has no `flow`: its lane's (`autopilot`, before selo 2.6.0, still read).
 const flowOf = (run) => run?.flow ?? skillOf(run?.lane)?.flow ?? (run?.lane === "autopilot" ? "autopilot" : "free");
-// The orchestrator, which stands for the subagents it spawns: `pilot --autonomous`, or a run of the old `autopilot`.
-const orchestrates = (run) => flowOf(run) === "autopilot" || (flowOf(run) === "pilot" && run?.mode === "autonomous");
+// The orchestrator, which stands for the subagents it spawns: `pilot --questions none|business` (`--autonomous`), or a run of the old `autopilot`.
+const orchestrates = (run) => flowOf(run) === "autopilot" || (flowOf(run) === "pilot" && (run?.mode === "autonomous" || run?.mode === "business"));
 export const SUBSTEPS = ["bootstrap", "tests", "code", "suites", "review", "try", "merge", "commit"];
 // shortcut: a session keeps its 100 newest runs; raise it if a dashboard needs the whole history.
 const MAX_RUNS = 100;
@@ -320,8 +320,12 @@ export function parsePrompt(prompt, root, selo = true, env = process.env) {
   const file = /(\S*\.planning\/blueprints\/[^\s/]+\.md)/.exec(slash(rest))?.[1] ?? null;
   const text = file && root && existsSync(resolve(root, file)) ? readFileSync(resolve(root, file), "utf8") : null;
   const stage = /(?:—|--)\s*stage\s+(\d+)/.exec(rest)?.[1];
-  // `mode`: read from the whole text, before `request` is cut at 200 characters; the prompt's suffix, as it says it: `--{name}`, or the old ` — {name}`. `pilot` is autonomous too under the person's SELO_PILOT=auto (selo-flow's scripts/settings.mjs).
-  const mode = skill === "fastlane" && /(?:—|--)\s*iterate\b/.test(rest) ? "iterate" : skill && (/(?:—|--)\s*autonomous\b/.test(rest) || (skill === "pilot" && env.SELO_PILOT === "auto")) ? "autonomous" : null;
+  // `mode`: read from the whole text, before `request` is cut at 200 characters; the prompt's suffix, as it says it: `--{name}`, or the old ` — {name}`.
+  // The questions: `--questions {v}`, else `--autonomous` (none); a `pilot` with neither takes the person's SELO_QUESTIONS, else SELO_PILOT=auto
+  // for one version (selo-flow's scripts/settings.mjs, which this plugin cannot import). none → autonomous, business → business, all or unknown → null.
+  const questions = /(?:—|--)\s*questions\s+(\w+)/.exec(rest)?.[1]
+    ?? (/(?:—|--)\s*autonomous\b/.test(rest) ? "none" : skill === "pilot" ? env.SELO_QUESTIONS || (env.SELO_PILOT === "auto" ? "none" : "all") : "all");
+  const mode = skill === "fastlane" && /(?:—|--)\s*iterate\b/.test(rest) ? "iterate" : !skill ? null : questions === "none" ? "autonomous" : questions === "business" ? "business" : null;
   const run = { lane, flow: skillOf(skill)?.flow ?? "free", skill, mode, request: rest.slice(0, 200), blueprint: file ? basename(file, ".md") : null, step: null, lastStep: null };
   if (skill === "build") Object.assign(run, { step: stage ? `stage:${stage}` : text ? stepOf(text) : "stage:1", lastStep: stage ? `stage:${stage}` : null });
   else if (skill === "pilot") run.step = file ? (text ? stepOf(text) : "stage:1") : null;

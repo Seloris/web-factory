@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { projectOf } from '../hooks/helper'
-import { withAutonomous } from '../hooks/register'
+import { withAutonomous, withOptions } from '../hooks/register'
 
 const SESSION = JSON.stringify({
   rootKey: 'C--p',
@@ -119,6 +119,9 @@ test('the Plans tab: blueprints and mockups together, each copies its flag', asy
 test('commands: the toggles land where the skills take them', () => {
   expect(withAutonomous('/selo-flow:build x.md', true)).toBe('/selo-flow:build x.md --autonomous')
   expect(withAutonomous('/selo-flow:review x.md', true)).toBe('/selo-flow:review x.md')
+  expect(withAutonomous('/selo-flow:pilot x.md --questions business', true)).toBe('/selo-flow:pilot x.md --questions business')
+  expect(withOptions('/selo-flow:pilot x.md --questions business', { autonomous: true, worktree: true, noBrowser: true })).toBe('/selo-flow:pilot x.md --no-browser --worktree --questions business')
+  expect(withOptions('/selo-flow:build x.md', { autonomous: true, worktree: true, noBrowser: false })).toBe('/selo-flow:build x.md --worktree --autonomous')
   expect(projectOf({ selo: false }).isSelo).toBe(false)
 })
 

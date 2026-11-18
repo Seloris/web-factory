@@ -44,9 +44,22 @@ test("parsePrompt opens the run of §5.2", () => {
   assert.equal(parsePrompt("/selo-flow:pilot due dates").step, null);
   // The prompt as it says it: `pilot`, autonomous only with the suffix; the old `/selo:autopilot` is no selo skill.
   assert.deepEqual(["flow", "skill", "mode"].map((k) => parsePrompt("/selo-flow:pilot due dates", undefined, true, {})[k]), ["pilot", "pilot", null]);
-  // The person's SELO_PILOT=auto: `pilot` is autonomous without the suffix; another skill is not.
-  assert.equal(parsePrompt("/selo-flow:pilot due dates", undefined, true, { SELO_PILOT: "auto" }).mode, "autonomous");
-  assert.equal(parsePrompt("/selo-flow:fastlane due dates", undefined, true, { SELO_PILOT: "auto" }).mode, null);
+  // The person's SELO_QUESTIONS (SELO_PILOT=auto for one version): `pilot` takes it without the option; another skill does not.
+  const mode = (prompt, env = {}) => parsePrompt(prompt, undefined, true, env).mode;
+  assert.equal(mode("/selo-flow:pilot due dates", { SELO_QUESTIONS: "none" }), "autonomous");
+  assert.equal(mode("/selo-flow:pilot due dates", { SELO_PILOT: "auto" }), "autonomous");
+  assert.equal(mode("/selo-flow:pilot due dates", { SELO_QUESTIONS: "business" }), "business");
+  assert.equal(mode("/selo-flow:pilot due dates", { SELO_QUESTIONS: "all", SELO_PILOT: "auto" }), null, "the new key wins");
+  assert.equal(mode("/selo-flow:fastlane due dates", { SELO_QUESTIONS: "none" }), null);
+  assert.equal(mode("/selo-flow:fastlane due dates", { SELO_PILOT: "auto" }), null);
+  // --questions on the prompt, any skill; it wins over the setting.
+  assert.equal(mode("/selo-flow:pilot due dates --questions none"), "autonomous");
+  assert.equal(mode("/selo-flow:build .planning/blueprints/x.md --questions business"), "business");
+  assert.equal(mode("/selo-flow:pilot due dates --questions business"), "business");
+  assert.equal(mode("/selo-flow:pilot due dates --questions all", { SELO_QUESTIONS: "none" }), null);
+  assert.equal(mode("/selo-flow:fastlane due dates --questions all"), null);
+  assert.equal(mode("/selo-flow:pilot due dates — questions none"), "autonomous");
+  assert.equal(mode("/selo-flow:pilot due dates", { SELO_QUESTIONS: "", SELO_PILOT: "auto" }), "autonomous", "an emptied key is an unset one");
   assert.deepEqual(["flow", "skill", "mode"].map((k) => parsePrompt("/selo-flow:pilot due dates --fastlane --autonomous")[k]), ["pilot", "pilot", "autonomous"]);
   assert.equal(parsePrompt("/selo-flow:fastlane add a filter --autonomous").mode, "autonomous");
   assert.equal(parsePrompt("/selo-flow:fastlane add a filter --iterate").mode, "iterate");
@@ -848,8 +861,19 @@ test("a pilot --autonomous takes its subagents' skills, its flow fixed", () => {
   assert.deepEqual([a2.flow, a2.skill], ["blueprint", "build"]);
 });
 
+test("a pilot --questions business orchestrates too: it takes its subagents' skills", () => {
+  const s = stub("f9", parsePrompt("/selo-flow:pilot due dates --questions business", undefined, true, {}));
+  // Its own loop calls the grill first, with the person.
+  applyHook(s, { hook_event_name: "PreToolUse", tool_name: "Skill", tool_input: { skill: "selo-flow:grill", args: "due dates --questions business" } }, "C:/p");
+  assert.deepEqual(["flow", "skill", "mode"].map((k) => s.runs[0][k]), ["pilot", "grill", "business"]);
+  applyHook(s, { hook_event_name: "SubagentStart", agent_id: "b1", agent_type: "general-purpose" }, "C:/p");
+  applyHook(s, { hook_event_name: "PreToolUse", tool_name: "Skill", agent_id: "b1", tool_input: { skill: "selo-flow:blueprint", args: "due dates --questions business" } }, "C:/p");
+  const main = s.runs.find((r) => !r.agentId);
+  assert.deepEqual([main.flow, main.skill, main.mode], ["pilot", "blueprint", "business"]);
+});
+
 test("an interactive pilot runs its lane in the main run and stands for no subagent", () => {
-  const s = stub("f8", parsePrompt("/selo-flow:pilot due dates"));
+  const s = stub("f8", parsePrompt("/selo-flow:pilot due dates", undefined, true, {}));
   const main = () => s.runs.find((r) => !r.agentId);
   applyHook(s, { hook_event_name: "PreToolUse", tool_name: "Skill", tool_input: { skill: "selo-flow:fastlane", args: "due dates" } }, "C:/p");
   assert.deepEqual([main().flow, main().skill, main().mode], ["pilot", "fastlane", null]);

@@ -520,17 +520,19 @@ export function launchOf(skill: string, o: BarOptions): string {
   ].filter(Boolean)
   return `/selo-flow:${skill} ${flags.length ? `${flags.join(' ')} ` : ''}`
 }
-// A next step run with the toggles: --autonomous on a pilot, build or fastlane, --worktree, --no-browser where taken.
+// A next step run with the toggles: --autonomous on a pilot, build or fastlane (not one that carries --questions), --worktree, --no-browser where taken.
 export const withOptions = (prompt: string, o: BarOptions) => {
   let out = withAutonomous(prompt, o.autonomous)
-  if (o.worktree && /^\/selo(?:-flow)?:(pilot|fastlane|build|blueprint|mockup)\b/.test(out) && !/--worktree\b/.test(out)) out += ' --worktree'
-  if (o.noBrowser && /^\/selo(?:-flow)?:(pilot|fastlane|build)\b/.test(out) && !/--no-browser\b/.test(out)) out += ' --no-browser'
+  // Each option goes before a trailing --questions {v} or --autonomous, the order the skills read.
+  const add = (s: string, flag: string) => s.replace(/( --(?:questions \w+|autonomous))?$/, ` ${flag}$1`)
+  if (o.noBrowser && /^\/selo(?:-flow)?:(pilot|fastlane|build)\b/.test(out) && !/--no-browser\b/.test(out)) out = add(out, '--no-browser')
+  if (o.worktree && /^\/selo(?:-flow)?:(pilot|fastlane|build|blueprint|mockup)\b/.test(out) && !/--worktree\b/.test(out)) out = add(out, '--worktree')
   return out
 }
 const toneKey = (phase: string) =>
   phase === 'working' ? 'run' : phase === 'job-done' || phase === 'turn-ended' ? 'ok' : phase.startsWith('awaiting') ? 'wait' : phase === 'stopped' ? 'stop' : 'idle'
 export const withAutonomous = (prompt: string, auto: boolean) =>
-  auto && /^\/selo(?:-flow)?:(pilot|fastlane|build)\b/.test(prompt) && !/--autonomous\b/.test(prompt) ? `${prompt} --autonomous` : prompt
+  auto && /^\/selo(?:-flow)?:(pilot|fastlane|build)\b/.test(prompt) && !/--(?:autonomous|questions)\b/.test(prompt) ? `${prompt} --autonomous` : prompt
 
 // The live context window, as the status line reads it: its share used and its tokens over the window.
 async function contextOf($: EngineInterface): Promise<{ percent: number | null; sub: string }> {
