@@ -12,11 +12,11 @@ Sessions open at the project's root (or at a worktree of it) with the plugin loa
 | Give a front a skin, or switch it | `/selo-flow:setup skin {component} {skin}`, then a blueprint to apply it to existing screens |
 | Ask a question, or fix a spec's wording | Just ask. No skill. |
 | See a change before it is coded | `/selo-flow:mockup {request}`: a static mockup on the front's skin, iterated until you validate it; then `/selo-flow:pilot {request} --mockup {file}`, which picks the lane (or that lane's command, `--mockup {file}` at its end). In one session: `/selo-flow:pilot {request} --mockup`, which draws it, then builds it once you validate |
-| Change something on one page, fix a bug | `/selo-flow:fastlane {request}` |
+| Change something on one page (a new business rule of that page included), fix a bug | `/selo-flow:fastlane {request}` |
 | Let selo pick the lane, and still validate | `/selo-flow:pilot {request}`: the lane said in one line, then run here with its own questions (or `{blueprint}` to resume its build) |
 | Have a free sentence routed to its lane | `"SELO_ROUTING": "on"` in your `~/.claude/settings.json` (below): a free change request runs `/selo-flow:pilot`; a new session after the change |
 | Try changes one by one on the running app, commit once at the end | `/selo-flow:fastlane {request} --iterate`: no test, review or commit until « on valide » |
-| A new page, entity or rule, several pages | `/selo-flow:blueprint {request}`, then `/selo-flow:build {blueprint}` |
+| A new page or entity, several pages, beyond about 300 lines of code | `/selo-flow:blueprint {request}`, then `/selo-flow:build {blueprint}` |
 | Let it choose the lane and do everything, no click | `"SELO_PILOT": "auto"` in your settings (below): every `pilot` run is autonomous; or Selo Ops' « Autonome » box: `/selo-flow:pilot {request} --autonomous` (or `{blueprint}` to resume); ` --mockup` alone, ` --mockup {file}`, ` --fastlane`, ` --blueprint`, ` --until-blueprint`, ` --no-browser`, ` --worktree [{name}]` |
 | Run a command in a worktree, new or existing | ` --worktree` (a new one) or ` --worktree {name}` at the end of the prompt, before ` --autonomous` (below, "Worktrees") |
 | Review recent work, a range, files | `/selo-flow:review` (or `/selo-flow:review {range or files}`) |
@@ -31,7 +31,7 @@ Sessions open at the project's root (or at a worktree of it) with the plugin loa
 ```mermaid
 flowchart TD
     request([Request])
-    lane{One page, any of its components,<br/>no new page, entity or rule?}
+    lane{A fix, or one page, any of its components,<br/>no new page or entity, about 300 lines or less?}
     request --> lane
     lane -- "yes" --> fast["/selo-flow:fastlane {request}<br/><i>code test-first, spec delta in the same commit</i>"]
     lane -- "no" --> bp["/selo-flow:blueprint {request}<br/><i>grill, delta + decisions + stages, ONE yes, one commit</i>"]
@@ -45,7 +45,7 @@ flowchart TD
     land --> push
 ```
 
-`/selo-flow:pilot` picks the lane and runs it here, with that lane's questions; with ` --autonomous` it runs it with no question (each step a fresh subagent), and in a worktree stops on the landing's yes (none with `SELO_LAND=auto`). A fastlane that meets a new page, entity or rule stops before its commit and proposes `/selo-flow:blueprint {same request}`.
+`/selo-flow:pilot` picks the lane and runs it here, with that lane's questions; with ` --autonomous` it runs it with no question (each step a fresh subagent), and in a worktree stops on the landing's yes (none with `SELO_LAND=auto`). A fastlane that meets a new page or entity, or a second page, stops before its commit and proposes `/selo-flow:blueprint {same request}`; a new rule of its own page goes in its spec delta.
 
 ## Fastlane
 
@@ -75,7 +75,7 @@ The page's code is read, then each component touched: tests first, build + full 
 /selo-flow:pilot Add a due date to todos
 ```
 
-The session places the request (one page, every component behind it, no new page, entity or business rule, existing FRs and BRs changed at will: the fastlane; else the blueprint), says the lane and its prompt in one line, then runs it here: the blueprint's grill and one yes, or the fastlane's commit yes. Typing `/selo-flow:pilot` is the yes on the lane. To force a lane, type that lane's command. ` --mockup .planning/mockups/{file}`: built from a validated mockup, passed to the lane picked; a file without the validated meta stops.
+The session places the request (a fix, or one page with every component behind it, its FRs and BRs new or changed, no new page or entity, about 300 lines of code or less: the fastlane; else the blueprint), says the lane and its prompt in one line, then runs it here: the blueprint's grill and one yes, or the fastlane's commit yes. Typing `/selo-flow:pilot` is the yes on the lane. To force a lane, type that lane's command. ` --mockup .planning/mockups/{file}`: built from a validated mockup, passed to the lane picked; a file without the validated meta stops.
 
 ` --autonomous`, added by Selo Ops' « Autonome » box (never typed; your `SELO_PILOT=auto` stands for it on every `pilot` run): every question takes its recommended answer, listed as Business decisions (at most five, first in the report) and Technical defaults. Needs the `auto` or `acceptEdits` permission mode with the components' commands allowed. Stops on a real blocker only; `/selo-flow:pilot {blueprint} --autonomous` resumes at its Progress.
 

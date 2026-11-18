@@ -45,9 +45,9 @@ A behaviour question the drawing raised is passed on with the request to the lan
 
 ## Interactive mode
 
-1. **Place the request**, as the rules' **Three lanes** says, from what this session reads itself (no `Explore` subagent: the lane reads the same files right after): the manifest, the page specs and domain sheets the request touches, any new page, entity or business rule it needs.
-   - **Fastlane** when it adds no page, entity or business rule **and** stays on one page: every component behind that page (an api and its front together), its domain sheets, and changes to its existing FRs and BRs count with it.
-   - **Blueprint** otherwise.
+1. **Place the request**, as the rules' **Three lanes** says, from what this session reads itself (no `Explore` subagent: the lane reads the same files right after): the manifest, the page specs and domain sheets the request touches, any new page or entity it needs, its size.
+   - **Fastlane** for a fix, or a change on one page: every component behind it (an api and its front together), its domain sheets, its FRs and BRs new or changed, estimated at about 300 lines of code or less.
+   - **Blueprint** otherwise: a new page, a new entity, several pages, or beyond about 300 lines.
 2. **Say the lane** in one line: the lane, its exact prompt (`/selo-flow:fastlane {request}`, `/selo-flow:blueprint {request}`, `/selo-flow:build {blueprint}`), and why. Having typed `/selo-flow:pilot` is the yes on the lane: no question.
 3. **Run the lane**: call its skill with the Skill tool (`selo-flow:fastlane`, `selo-flow:blueprint` or `selo-flow:build`, the prompt of step 2 as its args, plus ` --mockup {file}`, ` --no-browser` and ` --worktree {name}` when given), never by reading its `SKILL.md` alone: Selo Ops sees the lane through that call. Then follow it as if the person had typed that prompt: its questions, its yeses (the blueprint's one yes, the fastlane's commit yes on `baseBranch`), its landing in a worktree, its done footer and `Next:` lines.
 
@@ -67,10 +67,10 @@ A dirty working tree is not a blocker (**Where commits go**).
 
 ### Lane choice
 
-On a free request with no lane forced, spawn one `Explore` subagent (`models.explorer`, description `explorer · lane {short request}`), read-only: the pages, domain sheets and components touched, any new page, entity or business rule. Then, as the rules' **Three lanes** says:
+No explorer when the lane is given: ` --fastlane`, ` --blueprint` or ` --until-blueprint`, or a request that carries its decisions (an orchestrator's, naming its page and its decisions, as `grill` reads it): the orchestrator places that one itself from the request and the specs it names, as **Interactive mode** step 1 does. Otherwise spawn one `Explore` subagent (`models.explorer`, description `explorer · lane {short request}`), read-only: the pages, domain sheets and components touched, any new page or entity, the estimated lines of code. Then, as the rules' **Three lanes** says:
 
-- **Fastlane** when it adds no page, entity or business rule **and** stays on one page: every component behind that page (an api and its front together), its domain sheets, and changes to its existing FRs and BRs count with it.
-- **Blueprint** otherwise.
+- **Fastlane** for a fix, or a change on one page: every component behind it (an api and its front together), its domain sheets, its FRs and BRs new or changed, estimated at about 300 lines of code or less.
+- **Blueprint** otherwise: a new page, a new entity, several pages, or beyond about 300 lines.
 
 Its reason, in one line, opens the report.
 
@@ -92,7 +92,7 @@ The orchestrator never opens the files a report names, the blueprint's Progress 
 1. One subagent (`models.implementer`): `/selo-flow:fastlane {request} --autonomous` (` --mockup {file}` and ` --worktree {name}` before ` --autonomous` when given, plus ` --no-browser`). It codes, updates the spec, runs the full suites and the browser test, and commits.
 2. When it says it skipped the review (no Agent tool): spawn `reviewer` (`models.reviewer`) on the commits it made, and on findings one more subagent: `/selo-flow:fastlane fix findings of the review of {commits}: {findings} --autonomous`, committed as `fix({page}): review — {summary}`.
 
-When it finds a new page, entity or business rule the lane choice missed, it stops before committing and says so: run the blueprint lane on the same request (with its ` --mockup {file}`), and say it in the report's first line.
+When it finds a new page or entity, or a second page, the lane choice missed, it stops before committing and says so: run the blueprint lane on the same request (with its ` --mockup {file}`), and say it in the report's first line.
 
 #### Blueprint lane
 

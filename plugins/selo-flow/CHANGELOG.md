@@ -2,6 +2,16 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-18 — selo-flow 3.4.0: the lane goes by size, and no explorer when the lane is known
+
+The usage review of 2026-11-17 (selo-ops, `.planning/reference/usage-review-2026-11-17.md`, 194 sessions over a week): 12 of the 23 autonomous blueprints carried 230 lines of code or less (one of them 10 lines, one a fix), at about twice the output and the time of a fastlane of the same size, sent there by the rule « a new business rule is a blueprint ». The lane-choice explorer ran on every `pilot` request, 5 to 12 % of each lane's output, even when an orchestrator had already written a detailed request with its decisions.
+
+- **Three lanes**: the fastlane takes a fix, or a change on one page, a new BR of that page included, with its spec delta; the blueprint stays for a new page, a new entity, a change across several pages, or a change estimated beyond about 300 lines of code (application code only: tests, specs and generated files left out). The size is estimated at the lane choice; a fastlane never stops on it, nor on a new BR of its own page.
+- **`pilot`'s lane choice**: no explorer when ` --fastlane`, ` --blueprint` or ` --until-blueprint` gives the lane, nor when the request carries its decisions (an orchestrator's): the orchestrator places it from the request and the specs it names.
+- `rules.md`, `pilot`, `fastlane`, `blueprint`'s description, the cheatsheet and the project `CLAUDE.md` template say it.
+
+Projects: `claude plugin update selo-flow@selo --scope project`, then a new session. Version 3.4.0.
+
 ## 2026-11-17 — selo-flow 3.3.0: the fastlane takes a page across its components
 
 The person (2026-11-17) found the blueprint lane slow on small changes. On selo-ops that day, 52 autonomous `pilot` runs: the fastlane took about 12 minutes (median), the blueprint lane about 25 (5 for the blueprint, 20 for the build); with one code commit each, 9 against 29. The blueprint lane's fixed cost (the blueprint's subagent and commit, a fresh subagent per stage, the spec merge) went to small changes: a pin, a name, a badge, a fix, sent there because they touched the api and the web of one page, or changed an existing business rule.
