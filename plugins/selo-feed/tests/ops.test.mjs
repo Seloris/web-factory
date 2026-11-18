@@ -93,6 +93,10 @@ test("classifyEnd reads the end of a turn (§5.3)", () => {
   assert.equal(entry.phase, "job-done");
   assert.equal(entry.recap.changelogEntry, "Added — A todo can carry a due date. ([blueprint](blueprints/2026-10-21-due-date.md))");
   assert.equal(entry.next.length, 1);
+  // Open questions before the footer (session 37ce1b74): no job done.
+  const trancher = classifyEnd("**Risques.**\n- Un atterrissage à la fois.\n\n**À trancher avant de coder :**\n- Je lis bien « merges » ?\n- Tous les worktrees ?\n\nRéponds, et je lance le fastlane en worktree.\n\n---\n## ✅ JOB DONE\n> Analyse de l'ajout d'un événement « à atterrir »; rien codé.");
+  assert.deepEqual([trancher.phase, trancher.question, trancher.recap], ["awaiting-answer", "- Je lis bien « merges » ?", null]);
+  assert.equal(classifyEnd("Which one?\n---\n## ✅ JOB DONE\n> x").phase, "awaiting-answer");
   assert.equal(classifyEnd("## ✅ JOB DONE\n> x\nAnd one more thing?").phase, "awaiting-answer");
   assert.deepEqual(done.next, []);
 

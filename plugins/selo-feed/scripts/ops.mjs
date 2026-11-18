@@ -355,6 +355,13 @@ function phaseOf(lines, ask, actions) {
   if (at >= 0) {
     const tail = lines.slice(at + 1).map((l) => l.trim()).filter(Boolean);
     if (tail.every((l) => l.startsWith(">") || /^`[0-9a-f]{4,40}`/.test(l) || NEXT_LINE.test(l) || CHANGELOG_LINE.test(l))) {
+      // A footer after open questions to the person is no job done: Selo Ops would archive the child (BR-40).
+      const body = lines.slice(0, at).map((l) => l.trim()).filter((l) => l && l !== "---").slice(-15);
+      const heading = body.findIndex((l) => /^[\s#*_-]*(à trancher|to decide|open questions?)\b/i.test(l));
+      if (heading >= 0 || body.at(-1)?.endsWith("?")) {
+        const q = (heading >= 0 ? body.slice(heading + 1).find((l) => l.endsWith("?")) : null) ?? body.at(-1);
+        return { phase: "awaiting-answer", question: q.slice(0, 200), actions, pendingCommit: null, recap: null, next: [] };
+      }
       const recap = tail.find((l) => l.startsWith(">"))?.replace(/^>\s*/, "") ?? null;
       const commits = tail.map((l) => /^`([0-9a-f]{4,40})`\s+(.*)$/.exec(l)).filter(Boolean).map((c) => ({ sha: c[1], subject: c[2].split(" · ")[0].trim() }));
       const changelogEntry = tail.map((l) => CHANGELOG_LINE.exec(l)).find(Boolean)?.[1].trim() ?? null;

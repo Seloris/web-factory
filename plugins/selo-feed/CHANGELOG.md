@@ -2,6 +2,15 @@
 
 Why each change to the ops export exists. Newest first. The export's history before this plugin is in `plugins/selo-flow/CHANGELOG.md` (2.0.0 to 2.0.3).
 
+## 2026-11-18 — selo-feed 3.5.2: open questions before the done footer are an awaiting answer
+
+Session 37ce1b74 (selo-ops) ended an analysis on a « À trancher » list, then the done footer. `phaseOf` read the footer alone and flagged `job-done`, so Selo Ops archived the child (BR-40) before the person answered.
+
+- **Awaiting answer**: with a footer, the body before it is read too: a heading `À trancher`, `To decide` or `Open questions` in its last 15 non-empty lines, or a last line ending with `?`, gives `awaiting-answer` (question: the first `?` line after the heading, else the last line), no recap.
+- **Unchanged**: footers after a plain report, the schema version.
+
+Machines: `claude plugin update selo-feed@selo --scope user`, then a new session. Version 3.5.2.
+
 ## 2026-11-18 — selo-feed 3.5.1: a commit whose message comes from a file, its output cut, is recorded
 
 Session a47d1d2c (selo-ops, 2026-11-18) landed a branch as 8ce5793 with `git commit --only -F $T/msg.txt -- $F 2>&1 | tail -3`, and its export recorded no commit. `commitsOf` returned [] before reading git log: no `[branch sha]` line (cut by `tail -3`) and no `-m` subject. The 3.0.2 entry meant `HEAD` as the fallback for `-F` and a heredoc; that guard defeated it for any loud command. A heredoc inside `-m "$(cat <<'EOF' …)"` gave a wrong subject (`$(cat <<'EOF' feat…`) that never matched either.
