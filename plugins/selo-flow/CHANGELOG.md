@@ -2,6 +2,10 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-18 — selo-flow 3.9.2: every landing command names refs/heads/{baseBranch}
+
+Review of 3.9.1: `rules.md` asked for `refs/heads/{baseBranch}` but its own commands (the sync, the conflicts' merge, `merge-tree`, `reset --soft`, `worktree add`) and `pilot` still wrote the bare name, which an agent copies. They now write `refs/heads/{baseBranch}`. The reason is stated as observed: an ambiguous name makes git warn and may pick the wrong ref, and `git worktree add` refuses it. The test's fixture now makes `main` really ambiguous (`refs/remotes/main/HEAD`).
+
 ## 2026-11-18 — selo-flow 3.9.1: the landing names the base branch refs/heads/{baseBranch}
 
 The first end-to-end landing test, in selo-ops, failed at `landing.mjs add`: that repository has a remote called `main`, so `main...{branch}` was ambiguous and git refused it. `landing.mjs` now diffs `refs/heads/{base}...HEAD` (test added), and `rules.md` (worktree variant) names the base branch `refs/heads/{baseBranch}` in every git command of the landing.

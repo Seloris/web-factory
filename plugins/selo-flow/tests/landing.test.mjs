@@ -125,6 +125,6 @@ test("an unknown worktree on landing, fail or remove exits non-zero", () =>
 
 test("add reads the files when a remote is named like the base branch", () =>
   withRepo(({ main, wt }) => {
-    git(main, "update-ref", "refs/remotes/main/main", "HEAD");
+    git(main, "update-ref", "refs/remotes/main/HEAD", "HEAD"); // makes `main` ambiguous (git's DWIM matches refs/remotes/main/HEAD); diff only warns on it, worktree add refuses it
     assert.deepEqual(json(run(main, "add", wt, "--base", "main")).files, ["b.txt"]);
   }));
