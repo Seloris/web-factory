@@ -24,7 +24,7 @@ skills/
   mockup/               a static mockup on the front's skin, iterated and validated before any code
   blueprint/            one screen: spec delta, decisions, stages, tests; one yes, one commit
   build/                a blueprint's stages chained, review, browser test, delta merged (in a worktree: the branch squashed, its landing registered)
-  pilot/                picks the fastlane or the blueprint lane and runs it here; --questions none|business: no question (or the business ones first), one fresh subagent per step
+  pilot/                picks the fastlane or the blueprint lane and runs it here; --questions none|unforeseen|business: no question (or only the unforeseen business ones, or the business ones first), one fresh subagent per step
   grill/                the interview that settles decisions
   review/               the reviewer on recent work, a blueprint, or a page against its spec
   try/                  click through a front component locally, on this worktree's slot

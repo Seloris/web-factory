@@ -20,7 +20,7 @@ test("seloSettings: each SELO_MODE and its derived commit and land", () => {
 });
 
 test("seloSettings: each SELO_QUESTIONS value", () => {
-  for (const q of ["none", "business", "all"]) assert.equal(seloSettings({ SELO_QUESTIONS: q }).questions, q);
+  for (const q of ["none", "unforeseen", "business", "all"]) assert.equal(seloSettings({ SELO_QUESTIONS: q }).questions, q);
 });
 
 test("seloSettings: unknown values take the defaults, never the old keys", () => {

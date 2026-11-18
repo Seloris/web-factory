@@ -1,7 +1,7 @@
 ---
 name: fastlane
-description: "Implement a development request directly (feature, change, bug fix) on one page, across every component behind it, no blueprint: each component touched in the manifest's order, layer by layer, test-first, verified by build, full test and lint through runner; the page or domain spec delta in the same commit (a page stub's spec written from the code first, in its own commit); one review, the full suites and the browser test at the end; one commit per component, on the base branch on the person's one yes (no yes with SELO_MODE supervised or auto); in a worktree, its branch squashed into one commit and its landing registered, for a session in the base checkout to land. Stops and proposes a blueprint when the change needs a new page or entity, or spans several pages; a new business rule of its page goes in its spec delta. --iterate: the person drives a loop of changes on the running app, no test, review or commit until they validate, then the fastlane's end once; --mockup {file}: built after a /selo-flow:mockup, compared with it; --no-browser skips the browser test; --worktree [name] runs it in a new or an existing worktree; --questions none|business from pilot (--autonomous: none)."
-argument-hint: "{request} [--iterate] [--mockup {file}] [--no-browser] [--worktree [{name}]] [--questions {none|business|all}]"
+description: "Implement a development request directly (feature, change, bug fix) on one page, across every component behind it, no blueprint: each component touched in the manifest's order, layer by layer, test-first, verified by build, full test and lint through runner; the page or domain spec delta in the same commit (a page stub's spec written from the code first, in its own commit); one review, the full suites and the browser test at the end; one commit per component, on the base branch on the person's one yes (no yes with SELO_MODE supervised or auto); in a worktree, its branch squashed into one commit and its landing registered, for a session in the base checkout to land. Stops and proposes a blueprint when the change needs a new page or entity, or spans several pages; a new business rule of its page goes in its spec delta. --iterate: the person drives a loop of changes on the running app, no test, review or commit until they validate, then the fastlane's end once; --mockup {file}: built after a /selo-flow:mockup, compared with it; --no-browser skips the browser test; --worktree [name] runs it in a new or an existing worktree; --questions none|unforeseen|business from pilot (--autonomous: none)."
+argument-hint: "{request} [--iterate] [--mockup {file}] [--no-browser] [--worktree [{name}]] [--questions {none|unforeseen|business|all}]"
 ---
 
 # Fastlane
@@ -10,7 +10,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/reference/rules.md` first, then the manifest: the `s
 
 ## Input
 
-`/selo-flow:fastlane {request}`, of any size, optionally ending with ` --iterate` (**Iterate mode**), ` --mockup .planning/mockups/{file}`, ` --no-browser`, ` --worktree [{name}]` or ` --questions {none|business|all}` (**Autonomous mode**), combined in that order (`pilot` sends ` --mockup {file} --worktree {name} --questions none`; ` --autonomous` is read as ` --questions none`, ` --questions all` as no option).
+`/selo-flow:fastlane {request}`, of any size, optionally ending with ` --iterate` (**Iterate mode**), ` --mockup .planning/mockups/{file}`, ` --no-browser`, ` --worktree [{name}]` or ` --questions {none|unforeseen|business|all}` (**Autonomous mode**), combined in that order (`pilot` sends ` --mockup {file} --worktree {name} --questions none`; ` --autonomous` is read as ` --questions none`, ` --questions all` as no option).
 
 - **A blueprint** `.planning/blueprints/{file}`: this skill does not build it; give `/selo-flow:build {file}` instead.
 - **A 1.0 project** (the rules' **A 1.0 project**): say so and give `/selo-flow:setup update`.
@@ -49,7 +49,7 @@ Each step below that changes the substep marks it, as the rules' **Marks** say (
 
 ## Iterate mode
 
-The prompt ends with ` --iterate`: the person tries changes on the running app, one per turn, and validates the whole once. Nothing is tested, reviewed or committed before that validation. Never in autonomous mode: ` --iterate` with ` --questions none` or `business` (or ` --autonomous`) is refused.
+The prompt ends with ` --iterate`: the person tries changes on the running app, one per turn, and validates the whole once. Nothing is tested, reviewed or committed before that validation. Never in autonomous mode: ` --iterate` with ` --questions none`, `unforeseen` or `business` (or ` --autonomous`) is refused.
 
 1. **Where.** On `baseBranch`, with no ` --worktree` on the prompt, ask once, before any change: move to a worktree (the rules' **Choosing the checkout**, as ` --worktree` alone would), or stay on the shared checkout, saying the risk: other sessions that touch these files wait for this work's commit (**Where commits go**). Moving to a worktree copies this work's uncommitted files there (the mockup, a bootstrap already written). In a worktree, or with ` --worktree` given (the move was made at **Input**), no question.
 2. **Steps 1, 2 and 4**, as above, without stating the commit subjects yet; of step 3, only a page stub's bootstrap, written now, uncommitted (the delta's "before" texts come from it), and committed first at the validation, alone. The spec delta waits for the validation.
@@ -64,12 +64,12 @@ The prompt ends with ` --iterate`: the person tries changes on the running app, 
 
 ## Autonomous mode
 
-The prompt ends with ` --questions none` or ` --questions business` (sent by `pilot`; ` --autonomous` is ` --questions none`). As the rules' **Autonomous mode** says, plus:
+The prompt ends with ` --questions none`, ` --questions unforeseen` or ` --questions business` (sent by `pilot`; ` --autonomous` is ` --questions none`). As the rules' **Autonomous mode** says, plus:
 
 - No approach to validate. A page stub's bootstrap is committed without a question and listed in the report, in a worktree or when the person's `commit` is `auto`; otherwise it stays uncommitted and its message comes first among step 11's, its own commit made first on the same yes.
 - Step 11 on `baseBranch` reads the person's settings as above, whatever the questions: with `commit: auto` it commits with no yes; otherwise (`SELO_MODE=manual`) it commits nothing and stops ready to commit: each commit's message in a code block and the files it names, the unasked spec delta applied and listed (never asked), for `pilot` to show and commit on the person's yes (`pilot`'s **Fastlane**). Run in the person's own session (it has the Agent tool: not a subagent of `pilot`, such as a prompt the band's toggle wrote), it asks that one yes itself, as step 11 does.
-- An ambiguity or an unasked spec delta is settled without asking and recorded in the commit body and the report (Business decisions or Technical defaults). One with no defensible answer stops the work, nothing committed.
-- With `business`, an unforeseen business choice (two incompatible behaviours, a business rule of the page put in question) is not settled: the work stops, nothing committed, and the report's first line gives the question with its options; `pilot` asks the person and runs the step again with the answer.
+- An ambiguity or an unasked spec delta is settled without asking and recorded in the commit body and the report (Business decisions or Technical defaults). One with no defensible answer stops the work, nothing committed (with `unforeseen` or `business`, a business one is returned as below).
+- With `unforeseen` or `business`, an unforeseen business choice (two incompatible behaviours, a business rule of the page put in question, a business question with no defensible answer) is not settled: the work stops, nothing committed, and the report's first line gives the question with its options; `pilot` asks the person and runs the step again with the answer.
 - Review findings not fixed are listed as open, never asked. Integration tests are never run.
 - In a worktree the fastlane stops with its landing registered: synced, the branch squashed into one commit, the landing's recap and message in the report (a session in the base checkout lands it, **Who lands**).
 - The report lists the Business decisions first, then what is left open; no next prompt (`pilot` gives it).

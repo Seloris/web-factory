@@ -1,7 +1,7 @@
 ---
 name: grill
-description: "Grill the person on a blueprint's request, a request or a project setup: at most two rounds of the session's question tool, the recommended answer first, the rest left as open questions, then hand the decisions to blueprint, fastlane or setup. Writes nothing itself. Run it on /grill, when blueprint starts (unless the request already carries its decisions), or when the person accepts the offer: setup and any agent facing an ambiguous request offer it, never start it on their own. With --questions none (from pilot; --autonomous is the same), every question takes its recommended answer, and one with no recommendation stops the pipeline; with --questions business, only the business questions are asked."
-argument-hint: "[request] [--questions {none|business|all}]"
+description: "Grill the person on a blueprint's request, a request or a project setup: at most two rounds of the session's question tool, the recommended answer first, the rest left as open questions, then hand the decisions to blueprint, fastlane or setup. Writes nothing itself. Run it on /grill, when blueprint starts (unless the request already carries its decisions), or when the person accepts the offer: setup and any agent facing an ambiguous request offer it, never start it on their own. With --questions none (from pilot; --autonomous is the same), every question takes its recommended answer, and one with no recommendation stops the pipeline; --questions unforeseen is read as none; with --questions business, only the business questions are asked."
+argument-hint: "[request] [--questions {none|unforeseen|business|all}]"
 ---
 
 # Grill me
@@ -43,6 +43,8 @@ When a skill called this one, return to it with the summary: no next prompts.
 ## Autonomous mode
 
 Called with ` --questions none` (by `blueprint` running under an autonomous `pilot`; ` --autonomous` is the same): same rounds, same rigour, nobody to answer. Build every round as above and answer each question with its recommended answer, until the frontier is empty: no round limit, no question skipped. Hand the result off exactly as in interactive mode, plus the list of every question with the answer taken and its reason, which the caller records as Business decisions or Technical defaults.
+
+` --questions unforeseen` is read as ` --questions none`: an `unforeseen` run asks nothing at the start; the caller returns a question with no recommendation to `pilot` instead of stopping.
 
 One question with `no recommendation possible` stops everything: write nothing, return the list of the open questions (every question of the frontier that was not answered) to the caller, which stops the pipeline with it.
 

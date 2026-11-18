@@ -4,7 +4,7 @@
 // `pilot` (scripts/lane-hint.mjs); anything else or absent: off.
 // SELO_MODE, the approvals: manual (default) asks a fastlane's commit yes on baseBranch and a landing's yes;
 // supervised commits without asking, the landing asks; auto asks neither. `commit` and `land` (auto | ask) derive from it.
-// SELO_QUESTIONS, the questions: none | business | all (default), the default of `pilot`'s --questions.
+// SELO_QUESTIONS, the questions: none | unforeseen | business | all (default), the default of `pilot`'s --questions.
 // Migration for one version, when the new key is absent or empty: SELO_LAND=auto → auto, else SELO_COMMIT=auto →
 // supervised, else manual; SELO_PILOT=auto → none, else all. An unknown value takes the default.
 // The models (SELO_MODELS, SELO_MODEL_{ROLE}) are the person's too: manifest.mjs resolves them into the manifest's
@@ -18,7 +18,7 @@ const pick = (value, values, byDefault, old) => (!value ? old : values.includes(
 export const seloSettings = (env = process.env) => {
   const oldMode = env.SELO_LAND === "auto" ? "auto" : env.SELO_COMMIT === "auto" ? "supervised" : "manual";
   const mode = pick(env.SELO_MODE, ["manual", "supervised", "auto"], "manual", oldMode);
-  const questions = pick(env.SELO_QUESTIONS, ["none", "business", "all"], "all", env.SELO_PILOT === "auto" ? "none" : "all");
+  const questions = pick(env.SELO_QUESTIONS, ["none", "unforeseen", "business", "all"], "all", env.SELO_PILOT === "auto" ? "none" : "all");
   return {
     routing: env.SELO_ROUTING === "on" ? "on" : "off",
     mode,

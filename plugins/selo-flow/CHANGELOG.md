@@ -2,6 +2,10 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-18 — selo-flow 3.10.0: SELO_QUESTIONS `unforeseen` (« Imprévus »), between `none` and `business`
+
+The person wanted a run that asks nothing at the start yet still stops on a business choice nobody foresaw: `none` settles that choice alone, `business` asks the grill first. `unforeseen` takes no grill (every question its recommended answer, as `none`), and a step that meets an unforeseen business choice stops, nothing committed for that step, and returns the question; `pilot` asks the person and runs the step again, as it does mid-run under `business`. The order is `none` < `unforeseen` < `business` < `all`; `business` is now said as `unforeseen` plus the upfront grill. `pilot` treats `unforeseen` as autonomous mode and runs no grill. A business question with no defensible answer, a Stop under `none`, is returned to `pilot` under `unforeseen` and `business` in every lane (blueprint, build, fastlane), so the two levels that ask mid-run ask it. `settings.mjs` accepts the value; `rules.md`, `pilot`, `grill`, `blueprint`, `build`, `fastlane`, the cheatsheet and the README name it.
+
 ## 2026-11-18 — selo-flow 3.9.2: every landing command names refs/heads/{baseBranch}
 
 Review of 3.9.1: `rules.md` asked for `refs/heads/{baseBranch}` but its own commands (the sync, the conflicts' merge, `merge-tree`, `reset --soft`, `worktree add`) and `pilot` still wrote the bare name, which an agent copies. They now write `refs/heads/{baseBranch}`. The reason is stated as observed: an ambiguous name makes git warn and may pick the wrong ref, and `git worktree add` refuses it. The test's fixture now makes `main` really ambiguous (`refs/remotes/main/HEAD`).
