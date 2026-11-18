@@ -2,6 +2,10 @@
 
 Why each change to the ops export exists. Newest first. The export's history before this plugin is in `plugins/selo-flow/CHANGELOG.md` (2.0.0 to 2.0.3).
 
+## 2026-11-18 — selo-feed 3.7.0: mode `unforeseen` exported
+
+selo-flow 3.10.0 adds the questions level `unforeseen` (no grill at the start, a step stops only on an unforeseen business choice). `parsePrompt` exports `mode: "unforeseen"` on `--questions unforeseen`, or a `pilot` prompt without the option under `SELO_QUESTIONS=unforeseen`; a `pilot` run in that mode is an orchestrator and takes its subagents' skills, as an autonomous or business one does. `docs/revamp-2.0.0/ops-export.md` adds the value to `Run.mode`.
+
 ## 2026-11-18 — selo-feed 3.6.0: a run's mode read from --questions and SELO_QUESTIONS, `business` exported
 
 selo-flow 3.8.0 splits the person's settings into `SELO_MODE` (approvals) and `SELO_QUESTIONS` (questions), with the run option `--questions none|business|all`; `--autonomous` stays as `--questions none`. Blueprint `.planning/blueprints/2026-11-18-mode-questions.md`.

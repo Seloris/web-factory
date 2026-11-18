@@ -237,7 +237,7 @@ type Run = {
   flow: 'free' | 'fastlane' | 'blueprint' | 'pilot' | 'autopilot'
   /**
    * The selo skill running now, null for none. From the `/selo:{name}` prompt, a short `/{name}` command (read from the transcript),
-   * or the Skill tool. An orchestrator's main run (`flow: 'pilot'` with `mode: 'autonomous'` or `'business'`) takes its subagents' skill (`pilot` until its first one); an interactive pilot's takes the lane skill it calls. A tool skill called during a lane
+   * or the Skill tool. An orchestrator's main run (`flow: 'pilot'` with `mode: 'autonomous'`, `'unforeseen'` or `'business'`) takes its subagents' skill (`pilot` until its first one); an interactive pilot's takes the lane skill it calls. A tool skill called during a lane
    * replaces the lane's skill; the lane's comes back at the run's next mark or its done footer (no event says a skill ended). Added by selo-ops 2.5.0.
    */
   skill: 'fastlane' | 'blueprint' | 'build' | 'pilot' | 'autopilot' | 'grill' | 'mockup' | 'review' | 'try' | 'run' | 'setup' | null
@@ -246,11 +246,12 @@ type Run = {
    * the person validates; the fastlane's end follows, from its `tests` mark on); `autonomous` when a selo skill's prompt carries `--questions none` or ` — autonomous`
    * (a `pilot` run: the orchestrator; a subagent's step: run with no question), or a `pilot` prompt with neither under the person's `SELO_QUESTIONS=none`
    * (`SELO_PILOT=auto` while `SELO_QUESTIONS` is absent, for one version; the hook's own environment); `business` the same way with `--questions business`
-   * or `SELO_QUESTIONS=business` (the business questions asked first, then run as autonomous; a `pilot` run is an orchestrator too); `--questions all` or
+   * or `SELO_QUESTIONS=business` (the business questions asked first, then run as autonomous; a `pilot` run is an orchestrator too); `unforeseen` the same way with `--questions unforeseen`
+   * or `SELO_QUESTIONS=unforeseen` (no question at the start, a step stops only on an unforeseen business choice; an orchestrator too); `--questions all` or
    * anything else: null. Read from the whole prompt, before `request` is cut; set with the run's first skill that carries one, then fixed.
-   * Added by selo-ops 2.7.0; `autonomous` by 2.8.0; `business` by selo-feed 3.6.0.
+   * Added by selo-ops 2.7.0; `autonomous` by 2.8.0; `business` by selo-feed 3.6.0; `unforeseen` by selo-feed 3.7.0.
    */
-  mode: 'iterate' | 'autonomous' | 'business' | null
+  mode: 'iterate' | 'autonomous' | 'unforeseen' | 'business' | null
   /** The prompt's text after the command, shortened to 200 characters once the harness's leading blocks are gone (a `<pasted_content>` unwrapped, any other closed block such as `<artifact-view-context>` dropped); a subagent's `agent_type` until a skill names its lane. */
   request: string
   /** A subagent's title: its Agent call's `description` (else its `prompt`), 200 characters, then at `SubagentStop` the `description` of its meta file (set right if two calls of one type swapped); null for the main loop. */
@@ -361,7 +362,7 @@ type CloseBlocker =
 | `/selo:fastlane {request} — iterate` | `fastlane` | `fastlane` | null | null; `mode: "iterate"` |
 | `/selo:blueprint {request}` | `blueprint` | `blueprint` | null | null until its file is committed |
 | `/selo:build {file} [— stage N]` | `blueprint` | `build` | first unticked `stage:N` | the file |
-| `/selo:pilot {request \| file}` | `pilot` | `pilot` | null, or the first unticked stage | the file, or null; `mode: "autonomous"` with `--questions none` (or ` — autonomous`), `"business"` with `--questions business`; without the option, the person's `SELO_QUESTIONS` |
+| `/selo:pilot {request \| file}` | `pilot` | `pilot` | null, or the first unticked stage | the file, or null; `mode: "autonomous"` with `--questions none` (or ` — autonomous`), `"unforeseen"` with `--questions unforeseen`, `"business"` with `--questions business`; without the option, the person's `SELO_QUESTIONS` |
 | `/selo:review [scope]` | `free` | `review` | `review` when the scope is a blueprint, else null | the file when the scope is one |
 | `/selo:try`, `/selo:grill`, `/selo:mockup`, `/selo:setup`, `/selo:run` | `free` | same word | null | null |
 | anything else | `free` | null | null | null |

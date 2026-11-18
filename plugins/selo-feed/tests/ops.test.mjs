@@ -49,6 +49,8 @@ test("parsePrompt opens the run of §5.2", () => {
   assert.equal(mode("/selo-flow:pilot due dates", { SELO_QUESTIONS: "none" }), "autonomous");
   assert.equal(mode("/selo-flow:pilot due dates", { SELO_PILOT: "auto" }), "autonomous");
   assert.equal(mode("/selo-flow:pilot due dates", { SELO_QUESTIONS: "business" }), "business");
+  assert.equal(mode("/selo-flow:pilot due dates", { SELO_QUESTIONS: "unforeseen" }), "unforeseen");
+  assert.equal(mode("/selo-flow:fastlane due dates", { SELO_QUESTIONS: "unforeseen" }), null);
   assert.equal(mode("/selo-flow:pilot due dates", { SELO_QUESTIONS: "all", SELO_PILOT: "auto" }), null, "the new key wins");
   assert.equal(mode("/selo-flow:fastlane due dates", { SELO_QUESTIONS: "none" }), null);
   assert.equal(mode("/selo-flow:fastlane due dates", { SELO_PILOT: "auto" }), null);
@@ -56,6 +58,7 @@ test("parsePrompt opens the run of §5.2", () => {
   assert.equal(mode("/selo-flow:pilot due dates --questions none"), "autonomous");
   assert.equal(mode("/selo-flow:build .planning/blueprints/x.md --questions business"), "business");
   assert.equal(mode("/selo-flow:pilot due dates --questions business"), "business");
+  assert.equal(mode("/selo-flow:fastlane due dates --questions unforeseen"), "unforeseen");
   assert.equal(mode("/selo-flow:pilot due dates --questions all", { SELO_QUESTIONS: "none" }), null);
   assert.equal(mode("/selo-flow:fastlane due dates --questions all"), null);
   assert.equal(mode("/selo-flow:pilot due dates — questions none"), "autonomous");
@@ -870,6 +873,14 @@ test("a pilot --questions business orchestrates too: it takes its subagents' ski
   applyHook(s, { hook_event_name: "PreToolUse", tool_name: "Skill", agent_id: "b1", tool_input: { skill: "selo-flow:blueprint", args: "due dates --questions business" } }, "C:/p");
   const main = s.runs.find((r) => !r.agentId);
   assert.deepEqual([main.flow, main.skill, main.mode], ["pilot", "blueprint", "business"]);
+});
+
+test("a pilot --questions unforeseen orchestrates: it takes its subagents' skills, no grill first", () => {
+  const s = stub("f10", parsePrompt("/selo-flow:pilot due dates --questions unforeseen", undefined, true, {}));
+  applyHook(s, { hook_event_name: "SubagentStart", agent_id: "u1", agent_type: "general-purpose" }, "C:/p");
+  applyHook(s, { hook_event_name: "PreToolUse", tool_name: "Skill", agent_id: "u1", tool_input: { skill: "selo-flow:fastlane", args: "due dates --questions unforeseen" } }, "C:/p");
+  const main = s.runs.find((r) => !r.agentId);
+  assert.deepEqual([main.flow, main.skill, main.mode], ["pilot", "fastlane", "unforeseen"]);
 });
 
 test("an interactive pilot runs its lane in the main run and stands for no subagent", () => {
