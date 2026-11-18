@@ -2,6 +2,15 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-18 — selo-flow 3.7.2: a landing lifts a stale worktree lock before removing the worktree
+
+Claude Code locks the worktrees it creates (`claude session {name} (pid N)`) and leaves the lock when its session ends without unlocking. selo-ops' landing session a47d1d2c then failed step 4: `fatal: cannot remove a locked working tree, lock reason: claude session agent-row-controls (pid 7244)`, pid 7244 dead, its session 950d2b5f ended; the worktree stayed.
+
+- **`scripts/worktree-unlock.mjs`** (new): run from the main checkout on the worktree's path, it runs `git worktree unlock` only when the lock's reason is exactly Claude Code's, its pid has ended, no live Claude session has its working directory in the worktree (`~/.claude/sessions/`; unreadable: kept), and no selo-feed export entry rooted there is still open. A hand lock, a live or an unproven one stays.
+- **Step 4** (`rules.md`, **Where commits go**) runs it before `git worktree remove`: lifting a stale lock is not forcing; never `--force`, a refused remove is said and keeps both. `pilot`'s **Worktree landing** lists it among step 4's commands.
+
+Projects: `claude plugin update selo-flow@selo --scope project`, then a new session. Version 3.7.2.
+
 ## 2026-11-18 — selo-flow 3.7.1: the landing's files computed after the review's fixes
 
 In an autonomous fastlane in a worktree, the subagent stops ready to land before `pilot` reviews its commits; a review fix may then add a file. Pasting the file list of that first report into step 4's `commit --only -- {files}` would leave the new file staged in the base checkout, out of the squashed commit.
