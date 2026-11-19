@@ -8,23 +8,28 @@ import { seloSettings } from "../scripts/settings.mjs";
 const script = join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "settings.mjs");
 
 test("seloSettings: off, manual and all by default", () => {
-  assert.deepEqual(seloSettings({}), { routing: "off", mode: "manual", questions: "all", commit: "ask", land: "ask" });
+  assert.deepEqual(seloSettings({}), { routing: "off", mode: "manual", questions: "all", singleCommit: "off", commit: "ask", land: "ask" });
   assert.equal(seloSettings({ SELO_ROUTING: "on" }).routing, "on");
   assert.equal(seloSettings({ SELO_ROUTING: "auto" }).routing, "off");
 });
 
 test("seloSettings: each SELO_MODE and its derived commit and land", () => {
-  assert.deepEqual(seloSettings({ SELO_MODE: "manual" }), { routing: "off", mode: "manual", questions: "all", commit: "ask", land: "ask" });
-  assert.deepEqual(seloSettings({ SELO_MODE: "supervised" }), { routing: "off", mode: "supervised", questions: "all", commit: "auto", land: "ask" });
-  assert.deepEqual(seloSettings({ SELO_MODE: "auto" }), { routing: "off", mode: "auto", questions: "all", commit: "auto", land: "auto" });
+  assert.deepEqual(seloSettings({ SELO_MODE: "manual" }), { routing: "off", mode: "manual", questions: "all", singleCommit: "off", commit: "ask", land: "ask" });
+  assert.deepEqual(seloSettings({ SELO_MODE: "supervised" }), { routing: "off", mode: "supervised", questions: "all", singleCommit: "off", commit: "auto", land: "ask" });
+  assert.deepEqual(seloSettings({ SELO_MODE: "auto" }), { routing: "off", mode: "auto", questions: "all", singleCommit: "off", commit: "auto", land: "auto" });
 });
 
 test("seloSettings: each SELO_QUESTIONS value", () => {
   for (const q of ["none", "unforeseen", "business", "all"]) assert.equal(seloSettings({ SELO_QUESTIONS: q }).questions, q);
 });
 
+test("seloSettings: SELO_SINGLE_COMMIT on, anything else off", () => {
+  assert.equal(seloSettings({ SELO_SINGLE_COMMIT: "on" }).singleCommit, "on");
+  for (const v of [undefined, "", "off", "yes", "ON"]) assert.equal(seloSettings({ SELO_SINGLE_COMMIT: v }).singleCommit, "off");
+});
+
 test("seloSettings: unknown values take the defaults, never the old keys", () => {
-  assert.deepEqual(seloSettings({ SELO_MODE: "yes", SELO_QUESTIONS: "some", SELO_LAND: "auto", SELO_PILOT: "auto" }), { routing: "off", mode: "manual", questions: "all", commit: "ask", land: "ask" });
+  assert.deepEqual(seloSettings({ SELO_MODE: "yes", SELO_QUESTIONS: "some", SELO_LAND: "auto", SELO_PILOT: "auto" }), { routing: "off", mode: "manual", questions: "all", singleCommit: "off", commit: "ask", land: "ask" });
 });
 
 test("seloSettings: the old keys migrated when the new ones are absent", () => {
@@ -44,10 +49,10 @@ test("seloSettings: a new key wins over an old one", () => {
   assert.equal(seloSettings({ SELO_QUESTIONS: "business", SELO_PILOT: "auto" }).questions, "business");
 });
 
-test("CLI: prints the five keys of its environment as JSON", () => {
+test("CLI: prints the six keys of its environment as JSON", () => {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("SELO_")));
-  Object.assign(env, { SELO_ROUTING: "on", SELO_MODE: "supervised", SELO_QUESTIONS: "business" });
+  Object.assign(env, { SELO_ROUTING: "on", SELO_MODE: "supervised", SELO_QUESTIONS: "business", SELO_SINGLE_COMMIT: "on" });
   const out = spawnSync(process.execPath, [script], { env, encoding: "utf8" });
   assert.equal(out.status, 0);
-  assert.deepEqual(JSON.parse(out.stdout), { routing: "on", mode: "supervised", questions: "business", commit: "auto", land: "ask" });
+  assert.deepEqual(JSON.parse(out.stdout), { routing: "on", mode: "supervised", questions: "business", singleCommit: "on", commit: "auto", land: "ask" });
 });

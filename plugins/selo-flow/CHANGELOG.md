@@ -2,6 +2,17 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-11-19 — selo-flow 3.12.0: --single-commit and SELO_SINGLE_COMMIT, the work committed once at the end
+
+The person wanted a work's history as one commit without going through a worktree's squash: a build's stage commits, its review fixes and its `docs({name}): spec merged` are noise on the base branch, and a worktree's squash rewrote them anyway. Blueprint `.planning/blueprints/2026-11-19-single-commit.md`.
+
+- **` --single-commit` on `build`, `fastlane` and `pilot`**, or the person's `SELO_SINGLE_COMMIT=on` as its default (`settings.mjs`: `singleCommit`); no off form. `pilot` passes it to every step, so its fresh subagents agree. Off or absent: today's behaviour.
+- **With it** (`rules.md`, **One commit at the end**): nothing committed between stages; the stages, the review's fixes and the browser test run on uncommitted files; one commit at the end carries the whole work with the delta merged (the merged `specLine`, never `pending`), in step 3's squash format. A build's stage ticks its Progress line with the files it wrote or deleted, its review and browser-test fixes added (`- [x] Stage 1 — api · files: …`): on the base branch it is the only record that tells this work's dirty files from another session's; the one commit names them with the merged specs, the blueprint and the changelog. The review of such a work takes those files, uncommitted, and a clean one ticks `Review` without a commit. A page stub's bootstrap is folded in. The approvals do not change.
+- **In a worktree**, no sync when the base branch has not moved (`merge-base --is-ancestor`): the one commit, then `landing.mjs add`. Base moved: the one commit first, then the usual sync, merge and squash: never a merge over uncommitted work, which a refused or aborted merge can lose.
+- The cost, said in the cheatsheet: on the base branch the work's files stay dirty for the whole work, so another session touching them waits, then stops; a worktree suits it better. Under an autonomous `pilot`, a fastlane that commits under `SELO_MODE` `supervised` or `auto` is reviewed after its commit, so its review fixes stay a `fix({page}): review` commit (folded by the re-squash in a worktree). selo-feed is untouched: no shared script changed. Tests: `settings.test.mjs`.
+
+Projects: `claude plugin update selo-flow@selo --scope project`, then a new session. Version 3.12.0.
+
 ## 2026-11-19 — selo-flow 3.11.0: one fresh subagent per stage under pilot, targeted tests, command output filtered
 
 Measured on an autonomous run: the one implementer `pilot` gave a whole build chained its stages, the review fixes, the browser test and the merge in one context, which grew from 45k to 365k tokens over 351 calls; one stage's context held ~140k tokens of raw shell output, and the api suite (45-67 s) ran five times or more, once per stage and again at the end. Blueprint `.planning/blueprints/2026-11-19-lean-build.md`.

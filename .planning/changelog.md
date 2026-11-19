@@ -4,6 +4,7 @@ What changed in the application, for someone who reads no spec. One entry per pi
 
 ## 2026-11-19
 
+- Added — A build, a fastlane or a pilot run can now keep its work uncommitted and commit it once at the end, with `--single-commit` or your `SELO_SINGLE_COMMIT=on` setting, instead of one commit per stage or component. ([blueprint](blueprints/2026-11-19-single-commit.md))
 - Changed — An autonomous run now builds each stage of a blueprint in a fresh agent, runs only the touched tests while a stage iterates (the full suites once, at the end) and keeps build, test and lint output filtered to its errors, so long builds no longer swell their context. ([blueprint](blueprints/2026-11-19-lean-build.md))
 
 ## 2026-11-18
