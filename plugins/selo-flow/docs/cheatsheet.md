@@ -45,7 +45,7 @@ flowchart TD
     land --> push
 ```
 
-`/selo-flow:pilot` picks the lane and runs it here, with that lane's questions; with ` --questions none` it runs it with no question (each step a fresh subagent; ` --questions unforeseen`: a step stops to ask only an unforeseen business choice; ` --questions business`: the business questions first, then the same), and in a worktree ends with its branch squashed and its landing registered. A fastlane that meets a new page or entity, or a second page, stops before its commit and proposes `/selo-flow:blueprint {same request}`; a new rule of its own page goes in its spec delta.
+`/selo-flow:pilot` picks the lane and runs it here, with that lane's questions; with ` --questions none` it runs it with no question (each step a fresh subagent, a build one per line of its Progress: each stage, the review's fixes, the browser test, the merge; ` --questions unforeseen`: a step stops to ask only an unforeseen business choice; ` --questions business`: the business questions first, then the same), and in a worktree ends with its branch squashed and its landing registered. A fastlane that meets a new page or entity, or a second page, stops before its commit and proposes `/selo-flow:blueprint {same request}`; a new rule of its own page goes in its spec delta.
 
 ## Fastlane
 
@@ -66,7 +66,7 @@ The page's code is read, then each component touched: tests first, build + full 
 
 1. `/selo-flow:blueprint {request}` → `.planning/blueprints/{date}-{name}.md`: a short grill, then one screen: the spec delta, Business decisions, Technical defaults, stages and their commit subjects, tests, Progress.
 2. Read the delta and the stage subjects, say **yes**: one commit. The page and domain specs are untouched.
-3. `/selo-flow:build {blueprint}`: every stage chained, one commit each (`Spec: pending (…)`), the decisions it takes under `### Decided during build`, then the review, the full suites, the browser test, and the delta merged into `.planning/pages/` and `.planning/domain/` (`docs({name}): spec merged`). ` --stage N` runs one stage; ` --no-browser` skips the browser test.
+3. `/selo-flow:build {blueprint}`: every stage chained, one commit each (`Spec: pending (…)`), each verified by its build, lint and targeted tests (the full suites run once, at the end; a build, test or lint command's output reaches the agent filtered, through `runner` or `scripts/quiet.mjs`), the decisions it takes under `### Decided during build`, then the review, the full suites, the browser test, and the delta merged into `.planning/pages/` and `.planning/domain/` (`docs({name}): spec merged`). ` --stage N` runs one stage; ` --no-browser` skips the browser test.
 4. In a worktree (a branch other than the base branch): the build syncs, merges the delta, squashes its branch into one commit and registers its landing (`{git-common-dir}/selo/landings/{name}.json`, `scripts/landing.mjs`), with no question and no commands to copy. A session started in the base checkout, given the worktree's name (Selo Ops' dev agent starts one), lands it (a worktree session cannot run git there): a conflict resolved in the worktree, technical choices alone, a business choice asked; then the squashed commit on the base branch on your yes, the worktree and its branch removed, the entry deleted. A blueprint committed there is found there: its `Next:` line carries ` --worktree {name}`.
 
 ## Pilot

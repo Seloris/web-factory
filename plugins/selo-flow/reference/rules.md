@@ -169,7 +169,7 @@ Work is committed on `baseBranch` as it goes: no feature branch, no squash. Seve
 - a file you must change that holds another session's uncommitted edits: do not write it; wait up to five minutes for that session's commit, else stop and name the file;
 - a dirty tree is not a blocker;
 - **a work's commits** are those whose subject has its scope (`({name})`), from the one that added the blueprint (`git log --diff-filter=A --format=%H -- {blueprint}`), or the fastlane's own hashes, to `HEAD`: other sessions' commits sit between them, so a review never takes the whole range;
-- a suite that fails outside this work's files: list the files other sessions changed (`git status` minus this work's list), say `foreign uncommitted changes in {files}`, do not investigate, commit; the last stage's full suites re-run it.
+- a suite that fails outside this work's files: list the files other sessions changed (`git status` minus this work's list), say `foreign uncommitted changes in {files}`, do not investigate, commit; the full suites at the end of the work re-run it.
 
 ### On another branch: the worktree variant
 
@@ -208,12 +208,14 @@ The session stays in the worktree it entered: every later prompt of the session 
 The session leads: it plans, decides, writes. Each subagent is spawned with its role's model from the resolved manifest's `models`, a setting of the person, not of the project: `SELO_MODELS` (the preset, `standard` by default) and `SELO_MODEL_{ROLE}` in the `env` block of `~/.claude/settings.json` (`docs/manifest.md`, "Models"; a new session after a change):
 
 - `reviewer`: every review, always a subagent (it has no stake in the code);
-- `runner`: a command whose output floods the context (a full suite, a build, a lint run); it returns the errors with `file:line`;
+- `runner`: a command whose output floods the context (a full suite, a build, a lint run); it returns the errors with `file:line`; without the Agent tool, `node ${CLAUDE_PLUGIN_ROOT}/scripts/quiet.mjs {command}` stands for it;
 - `Explore` (`models.explorer`): a broad search; for a task that needs judgment, `general-purpose` on `models.implementer`.
 
 Always pass the role's model: the plugin's model hook is the guard, not the source. It puts `reviewer` and `runner` on their role's model whatever the call names, `Explore` and `Plan` on `explorer` and `planner` when the call names none, and leaves any other agent as called (`docs/manifest.md`, "Models").
 
-Put the role first in the spawn's description (`runner · web tests`). A blueprint or an implementation is not a subagent's job, except under an autonomous `pilot`. A subagent without the Agent tool runs its commands itself, filtered to the errors, and says what it could not delegate.
+Put the role first in the spawn's description (`runner · web tests`). A blueprint or an implementation is not a subagent's job, except under an autonomous `pilot`. A subagent without the Agent tool runs its commands itself through `quiet.mjs` (`OK` or `FAILED`, the exit code, the summary and error lines, capped) and says what it could not delegate.
+
+**A build, test or lint command's output never reaches an agent's context raw** (git and selo's own scripts stay as they are: their output is read)**:** through `runner` where the Agent tool exists, else through `quiet.mjs`; the rule, not an option (one stage's context once held ~140k tokens of shell output). While a stage iterates, only the tests it touched run; each component's full suite runs once, at the end of the work.
 
 ## Decisions
 
