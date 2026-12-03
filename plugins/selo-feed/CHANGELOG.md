@@ -2,6 +2,12 @@
 
 Why each change to the ops export exists. Newest first. The export's history before this plugin is in `plugins/selo-flow/CHANGELOG.md` (2.0.0 to 2.0.3).
 
+## 2026-12-03 — selo-feed 3.7.1: the shared manifest.mjs and slots.mjs of selo-flow 3.13.0
+
+Copies of selo's scripts, so a project that declares `services` or `fixed_ports` still parses here: the older parser refuses a `needs` that names a service, and the project's export would carry that error. The export itself is unchanged: it uses `normRoot` and `withLock` only, never a slot file.
+
+Machines: `claude plugin update selo-feed@selo --scope user`, then a new session. Version 3.7.1.
+
 ## 2026-11-18 — selo-feed 3.7.0: mode `unforeseen` exported
 
 selo-flow 3.10.0 adds the questions level `unforeseen` (no grill at the start, a step stops only on an unforeseen business choice). `parsePrompt` exports `mode: "unforeseen"` on `--questions unforeseen`, or a `pilot` prompt without the option under `SELO_QUESTIONS=unforeseen`; a `pilot` run in that mode is an orchestrator and takes its subagents' skills, as an autonomous or business one does. `docs/revamp-2.0.0/ops-export.md` adds the value to `Run.mode`.

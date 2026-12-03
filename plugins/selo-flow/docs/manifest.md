@@ -18,18 +18,34 @@ base_branch: main              # the branch every session commits on
 language:
   chat: fr                     # what agents speak to the user
   repo: en                     # everything written to the repository
+fixed_ports: true              # the commands ignore PORT: always slot 0, one checkout at a time (optional)
+services:                      # processes the project needs that are not components (optional)
+  - name: store
+    port: 10000                # fixed, never shifted by the slot
+    start: npx my-store --dir .store
+    path: src                  # where it runs (optional, the root by default)
 components:                    # the order is the order of the stages; paths relative to this file
   - name: api
     path: src/api
     handoff: src/api/openapi.json     # file the stage leaves for the next ones (optional)
   - name: web
     path: src/web
-    needs: [api]                      # stages that must be committed first (optional)
+    needs: [api]                      # stages that must be committed first, and services (optional)
     port: 4200                        # the dev server's port: a front with a port is browser-tested (optional)
     demo_port: 5181                   # where its demo answers (optional; also allowed in the component block)
 ```
 
-A key the parser does not know (at the top level, in a component, its `commands` or `language`) is ignored and reported in the resolved manifest's `warnings`, as is a `demo` command without its `demo_port`; a skill tells the person.
+A key the parser does not know (at the top level, in a component, a service, its `commands` or `language`) is ignored and reported in the resolved manifest's `warnings`, as is a `demo` command without its `demo_port`; a skill tells the person.
+
+### Services
+
+A service is an emulator, a queue, a local database: what the components need to run, and is not built. One instance per repository, shared by every slot, on its fixed port, with no `PORT` given to it. A component names it in its `needs`; the resolved manifest splits them: the component's `needs` keeps the components, its `services` the services, so a service is never a stage. The name (letters, digits, `-`, `_`, `.`) differs from every component's. Top level: `services`, each `name`, `port`, `start`, `path`. `start` stays in the foreground (`docker compose up`, never `-d`): a command that returns reads as a service that exited, and selo can no longer stop it.
+
+A run starts the services its components need, dev or demo, before them; `run.mjs {service}` starts one alone. The service runs in the project of the main checkout when its `path` exists there (the same data for every worktree, and a worktree can be removed while it lives), else in this one. It outlives the run; only `run.mjs --stop {service}` stops it, and only when selo or Selo Ops started it: one that already answered on its port is reused and left alone. A service has no demo.
+
+### Fixed ports
+
+`fixed_ports: true` is for a project whose commands ignore `PORT`. The resolved manifest has `fixedPorts: true`, `slot: 0` and unshifted urls in every checkout, whatever `--slot` says. Any checkout may run, one at a time: while another one holds slot 0, `run.mjs` names its folder and exits with code 3.
 
 ### Models
 
@@ -88,11 +104,12 @@ commands:
 port: 3000                                   # the dev server's base port; a front with a port is browser-tested
 demo_port: 3101                              # the demo's base port
 logins: .claude/local/test-logins.md         # accounts for try (git-ignored)
+reloads: true                                # its dev server picks up code changes by itself (optional; read by Selo Ops, not by selo)
 ```
 
 Only `kind` and `commands.build` are required. A component without `test` gets no test step; one without `lint` gets no lint step.
 
-`port` and `demo_port` are base ports. A run of the app (`scripts/run.mjs`, behind `/selo-flow:run`, `try` and the project's `selo-run.mjs`) takes a slot, one per worktree that runs at the same time, and every component of slot n listens on its base port + 10 × n: slot 0 is the base ports. The parser returns `port` and `demoPort` as written, and the urls computed for a slot: `url` (a front with a `port`: it is browser-tested), `serveUrl` and `demoUrl`, `http://localhost:{port + 10 × slot}`. The CLI computes them for this root's slot (its live run, else the slot it had last, else 0), `--slot N` for another; `readManifest(dir, { slot })` from a script. `port` and `demo_port` sit in the component block or in its `components` entry of `selo.yaml`.
+`port` and `demo_port` are base ports. A run of the app (`scripts/run.mjs`, behind `/selo-flow:run`, `try` and the project's `selo-run.mjs`) takes a slot, one per worktree that runs at the same time, and every component of slot n listens on its base port + 10 × n: slot 0 is the base ports. What runs is recorded in files, a contract with Selo Ops: `docs/runs.md`. The parser returns `port` and `demoPort` as written, and the urls computed for a slot: `url` (a front with a `port`: it is browser-tested), `serveUrl` and `demoUrl`, `http://localhost:{port + 10 × slot}`. The CLI computes them for this root's slot (its live run, else the slot it had last, else 0), `--slot N` for another; `readManifest(dir, { slot })` from a script. `port` and `demo_port` sit in the component block or in its `components` entry of `selo.yaml`.
 
 `serve` and `demo` are what a run starts: `serve` on the dev port, `demo` (seeded data, in memory) on the demo port. Each command runs in the component's path with `PORT` (its port on the slot), `SELO_SLOT` and, for each component it `needs`, `{NAME}_URL` (`API_URL`): the stack pack's scripts read them (its `## Ports` section). `try` runs on the demo when every component it needs has one, else on the dev servers; a run's demo is held by one session at a time (`{git-common-dir}/selo/slots/{n}.demo.lock`), so two worktrees test side by side and two sessions on one worktree wait for each other. `serve` runs only when its component is not already running on the slot, so it can chain a prerequisite that needs the server stopped (`npm run db:migrate && npm run dev`).
 

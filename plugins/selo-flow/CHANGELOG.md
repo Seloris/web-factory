@@ -2,6 +2,20 @@
 
 Why each rule of the process exists. A rule changes with the case that motivated it; the entry says which. Newest first.
 
+## 2026-12-03 — selo-flow 3.13.0: a registry of runs, services, fixed ports
+
+Selo Ops is to show and drive each project's dev servers (Selo Ops #202, page « Serveurs »). The slot files did not say who had started a component, a crash read as a stop, the output was nowhere once the session had gone, and what a project needs beside its components (a storage emulator) was started by a hook selo did not see. The files become the one source, and a contract: `docs/runs.md`.
+
+- **Per component:** `startedBy` (the session, Selo Ops with `SELO_STARTED_BY=selo-ops`, else a terminal; per component, two sessions can share a slot), `startedAt`, `readyAt`, `supervisor`, `log`. **`exited`**, apart from `components` so an older reader never takes an ended server for a running one: the last exit per name and mode, its code, `asked` or not, and `stoppedBy` when it was (the form of `startedBy`; the person's addition: who stopped, not only who started). The process that asks for the stop writes it before the kill, a service's too; a refused kill takes it back and `--stop` exits with code 1.
+- **Logs on disk**, under the git common dir: 2 MB, one rotation, fresh at each start.
+- **`services`** in `selo.yaml`: fixed port, one per repository, named in a component's `needs`, never a stage. Detached, so it outlives the run. A keeper process holds its output rather than the log file itself: with the run gone, something must still cap the log and record the exit. It is launched through a process that exits at once, because `taskkill /T` (a session ending its background command) follows the parent pids. The service runs in the main checkout: one set of data, and a worktree it would otherwise hold open can be removed. `--stop` stops it only by name; one started outside selo is never stopped. Its recorded pid is proven by the process's start time, not by the port: a service gone silent must be neither started twice nor left impossible to stop, and a pid reused since never killed.
+- **`fixed_ports: true`**: projects whose commands ignore `PORT`. Slot 0 in every checkout, a second one refused with code 3 and the holder's folder.
+- **`reloads`** in a component block, for Selo Ops only; **`run.mjs --status`**, the records and `live` in JSON.
+- Fixed on the way: a run whose only component exited before answering could end with code 0 and no message; the last lines of a crash could be lost. The run tests picked ports in ranges Windows reserves.
+- Additive: a 3.12 reader still reads the slot files. But a 3.12 parser refuses a `needs` that names a service: update both plugins before a project adopts `services`. `manifest.mjs` and `slots.mjs` are copied to selo-feed (3.7.1). Tests: `registry.test.mjs`, `manifest.test.mjs`.
+
+Projects: `claude plugin update selo-flow@selo --scope project`, then a new session. Version 3.13.0.
+
 ## 2026-11-19 — selo-flow 3.12.0: --single-commit and SELO_SINGLE_COMMIT, the work committed once at the end
 
 The person wanted a work's history as one commit without going through a worktree's squash: a build's stage commits, its review fixes and its `docs({name}): spec merged` are noise on the base branch, and a worktree's squash rewrote them anyway. Blueprint `.planning/blueprints/2026-11-19-single-commit.md`.

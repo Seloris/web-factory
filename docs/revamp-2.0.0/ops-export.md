@@ -22,7 +22,7 @@ What the `selo` plugin writes for **Selo Ops**, the dashboard that replaces Clau
   remote.json                 written by Selo Ops: the phone mode, §9
 ```
 
-Read, not written: `{repo}/selo/slots/{n}.json`, the app's runs, one per slot, written by `run.mjs` (proposal §4.8). Selo Ops joins a session to its run by `root`; `repo` (the git common dir) says where to look.
+Read, not written: `{repo}/selo/slots/{n}.json`, the app's runs, one per slot, written by `run.mjs` (proposal §4.8; since selo-flow 3.13.0 with the services and the logs, a contract: `plugins/selo-flow/docs/runs.md`). Selo Ops joins a session to its run by `root`; `repo` (the git common dir) says where to look.
 
 `rootKey` is the root with every non-alphanumeric character turned into `-`, as `~/.claude/projects` names its folders (`C--WS-ia-projects-claude-companion`). The folder is overridable by Selo Ops' configuration, as `~/.claude/factory-board` is today. The plugin never deletes a file; a session file older than 30 days with `status: ended` is Selo Ops' to ignore.
 

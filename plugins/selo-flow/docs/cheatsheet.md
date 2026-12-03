@@ -25,7 +25,7 @@ Sessions open at the project's root (or at a worktree of it) with the plugin loa
 | Check a page or domain sheet against the code | `/selo-flow:review {slug}` (lists its open blueprints too) |
 | Settle open decisions first | `/selo-flow:grill {request}` |
 | Click through a front | `/selo-flow:try {component} …` (its demo, else its dev servers, on this worktree's slot, started and stopped by the skill) |
-| Start the app, get its URLs | `/selo-flow:run` (`{component}`, `demo`, `stop`): this worktree's slot, ports + 10 per slot; outside a session `node selo-run.mjs` (`npm run app` with `react-express`) |
+| Start the app, get its URLs | `/selo-flow:run` (`{component}`, `demo`, `stop`): this worktree's slot, ports + 10 per slot, the services it needs first; outside a session `node selo-run.mjs` (`npm run app` with `react-express`) |
 
 ## The flow
 
@@ -124,7 +124,7 @@ Yours, not the project's, in the `env` block of `~/.claude/settings.json`; a new
 /selo-flow:run stop
 ```
 
-Each worktree that runs the app gets a slot: its ports are the manifest's `port` and `demo_port` + 10 × slot, so two worktrees run side by side and the same worktree keeps its ports. `try` and the browser test of `build` and `fastlane` run on it too. Outside a session: `node selo-run.mjs [component | all] [--demo]` at the project's root, Ctrl+C stops it.
+Each worktree that runs the app gets a slot: its ports are the manifest's `port` and `demo_port` + 10 × slot, so two worktrees run side by side and the same worktree keeps its ports. `try` and the browser test of `build` and `fastlane` run on it too. Outside a session: `node selo-run.mjs [component | all] [--demo]` at the project's root, Ctrl+C stops it. A service of `selo.yaml` is one per repository and outlives the run: `--stop {service}` stops it. With `fixed_ports: true`, one checkout runs at a time. What runs, who started it, the exit codes and the logs: `node selo-run.mjs --status` (`docs/runs.md`).
 
 ## Commits
 

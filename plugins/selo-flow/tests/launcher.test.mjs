@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const launcher = join(here, "..", "templates", "selo-run.mjs");
 
 test("selo-run.mjs: finds the plugin installed for the project in installed_plugins.json and runs run.mjs", { timeout: 60000 }, async () => {
-  const { dir, base } = project();
+  const { dir, base } = await project();
   const config = mkdtempSync(join(tmpdir(), "selo-config-"));
   const pids = [];
   try {

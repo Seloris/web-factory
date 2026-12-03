@@ -1,6 +1,7 @@
 // Starts this project's app outside a Claude Code session, on this worktree's slot, like /selo-flow:run:
 //   node selo-run.mjs [component … | all] [--demo]    in the foreground; Ctrl+C stops every component
-//   node selo-run.mjs --stop                           stops the run of this folder
+//   node selo-run.mjs --stop [service]                 stops the run of this folder, or the service named
+//   node selo-run.mjs --status                         what runs in the repository, as JSON
 // Written by the selo plugin's setup (rewritten by setup update): it finds the plugin installed for this
 // project and runs its scripts/run.mjs. SELO_PLUGIN_ROOT, when set, names the plugin's folder instead.
 

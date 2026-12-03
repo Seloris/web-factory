@@ -31,7 +31,7 @@ skills/
   run/                  start the app on this worktree's slot, give its URLs, stop it
 agents/                 reviewer.md (read-only review), runner.md (builds, tests, lint)
 scripts/                manifest.mjs (the manifest parser), spec-check.mjs (spec ids, --merge), commit-hook.mjs, agent-model.mjs, lane-hint.mjs, settings.mjs, timestamp.mjs,
-                        run.mjs + slots.mjs (the app on a slot per worktree), ops.mjs (the marks' stub),
+                        run.mjs + slots.mjs (the app on a slot per worktree, its services, the registry of runs), ops.mjs (the marks' stub),
                         landing.mjs (the landing queue of the worktrees), worktree-unlock.mjs (a stale lock lifted before a landing)
 hooks/hooks.json        the commit hook (warns, never blocks), the model hook (selo's subagents on their role's model), the lane hook (a free request routed to `pilot`, `SELO_ROUTING`; the person's other settings, `SELO_MODE` (the approvals), `SELO_QUESTIONS` (the questions) and `SELO_SINGLE_COMMIT` (one commit at the end), are read by the skills through `settings.mjs`); the ops export is the selo-feed plugin's
 reference/              rules.md (read first by every skill), caveman.md (agent-to-agent voice), ui-design.md
@@ -39,7 +39,7 @@ skins/                  the looks of a front: the token contract, recipes.css, o
 templates/              what setup writes into a project; planning/ holds the page, domain and blueprint templates
 stacks/                 stack packs (component templates, skeleton, skills), read in place
 examples/two-components/   the test project the tests run against (echo commands)
-docs/                   cheatsheet.md, manifest.md
+docs/                   cheatsheet.md, manifest.md, runs.md (the registry of runs' files, a contract)
 tests/                  node --test
 CHANGELOG.md            why each rule of the process exists
 ```

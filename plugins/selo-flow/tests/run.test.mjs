@@ -102,7 +102,7 @@ test("withLock: serialises, and takes over a lock whose holder is dead", async (
 
 
 test("run.mjs: a taken port moves the run to slot 1, --stop frees it, the next run gets slot 1 back", { timeout: 60000 }, async () => {
-  const { dir, base } = project();
+  const { dir, base } = await project();
   const squatter = createServer().listen(base);
   const pids = [];
   try {
@@ -139,7 +139,7 @@ test("run.mjs: a taken port moves the run to slot 1, --stop frees it, the next r
 });
 
 test("run.mjs: a slot file left from before this boot never reaches a live process with a reused pid", { timeout: 60000 }, async () => {
-  const { dir, base } = project();
+  const { dir, base } = await project();
   const sleeper = spawn(process.execPath, ["-e", "setInterval(() => {}, 1e9)"], { stdio: "ignore" });
   const pids = [];
   try {
@@ -160,7 +160,7 @@ test("run.mjs: a slot file left from before this boot never reaches a live proce
 });
 
 test("run.mjs --stop: components named stop in one mode only, dev unless --demo", { timeout: 60000 }, async () => {
-  const { dir, base } = project();
+  const { dir, base } = await project();
   const pids = [];
   try {
     const { child } = await start(dir);

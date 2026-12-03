@@ -1,7 +1,7 @@
-// The slot files of the app's runs (selo 2.0 §4.8), read by scripts/run.mjs, which starts the runs, and by
+// The slot and service files of the app's runs (the contract of selo-flow's docs/runs.md), read by scripts/run.mjs, which starts the runs, and by
 // scripts/manifest.mjs, which computes the urls of this root's slot. No import of either: both import it.
-// {git-common-dir}/selo/slots/{n}.json, one per slot, shared by every worktree of the repository, each
-// read-modify-write under {git-common-dir}/selo/slots.lock.
+// {git-common-dir}/selo/slots/{n}.json, one per slot, and selo/services/{name}.json, one per service, shared by
+// every worktree of the repository, each read-modify-write under {git-common-dir}/selo/slots.lock.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -33,18 +33,18 @@ export const isAlive = (pid) => {
 export const bootTime = () => Date.now() - uptime() * 1000;
 
 // A run is live while it is not stopped, was recorded since this boot, and its supervisor or one of its
-// components is alive.
+// components is alive. So is a service's record, while its process is alive and no exit is recorded.
 // shortcut: a pid reused within the same boot still reads as alive; record each process's start time if it bites.
 export const isLive = (rec, alive = isAlive) =>
-  !!rec && rec.stoppedAt == null && rec.boot != null && Math.abs(rec.boot - bootTime()) < 120000 && (alive(rec.pid) || (rec.components ?? []).some((c) => alive(c.pid)));
+  !!rec && rec.stoppedAt == null && rec.exitedAt == null && rec.boot != null && Math.abs(rec.boot - bootTime()) < 120000 && (alive(rec.pid) || (rec.components ?? []).some((c) => alive(c.pid)));
 
-export const readSlots = (dir) =>
-  existsSync(join(dir, "slots"))
-    ? readdirSync(join(dir, "slots"))
-        .filter((f) => /^\d+\.json$/.test(f))
+const readRecords = (dir, pattern) =>
+  existsSync(dir)
+    ? readdirSync(dir)
+        .filter((f) => pattern.test(f))
         .map((f) => {
           try {
-            return JSON.parse(readFileSync(join(dir, "slots", f), "utf8"));
+            return JSON.parse(readFileSync(join(dir, f), "utf8"));
           } catch {
             return null;
           }
@@ -52,10 +52,16 @@ export const readSlots = (dir) =>
         .filter(Boolean)
     : [];
 
-export const writeSlot = (dir, rec) => {
-  mkdirSync(join(dir, "slots"), { recursive: true });
-  writeFileSync(join(dir, "slots", `${rec.slot}.json`), JSON.stringify(rec, null, 2) + "\n");
+// `v`: the format of docs/runs.md; a record without it is from before selo-flow 3.13.0 and lacks the new fields.
+const writeRecord = (dir, name, rec) => {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `${name}.json`), JSON.stringify({ v: 2, ...rec }, null, 2) + "\n");
 };
+
+export const readSlots = (dir) => readRecords(join(dir, "slots"), /^\d+\.json$/);
+export const writeSlot = (dir, rec) => writeRecord(join(dir, "slots"), rec.slot, rec);
+export const readServices = (dir) => readRecords(join(dir, "services"), /\.json$/);
+export const writeService = (dir, rec) => writeRecord(join(dir, "services"), rec.name, rec);
 
 const latest = (recs) => [...recs].sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))[0];
 

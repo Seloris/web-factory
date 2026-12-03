@@ -250,3 +250,32 @@ test("readManifest: `routing` is a person's setting since 2.6.0, an unknown key 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("readManifest: services, fixed_ports, reloads; `needs` may name a service, never a stage", () => {
+  const dir = mkdtempSync(join(tmpdir(), "selo-services-"));
+  const write = (top) => writeFileSync(join(dir, "selo.yaml"), `name: x\n${top}components:\n  - {name: a, path: a, port: 3000, needs: [store]}\n  - {name: b, path: b, needs: [a]}\n`);
+  try {
+    mkdirSync(join(dir, "a"));
+    writeFileSync(join(dir, "a", "CLAUDE.md"), "```component\nkind: api\nreloads: true\ncommands:\n  build: b\n```\n");
+    write("fixed_ports: true\nservices:\n  - name: store\n    port: 10000\n    start: npx store --dir .store\n    colour: red\n");
+    const m = readManifest(dir, { slot: 3 });
+    assert.deepEqual(m.services, [{ name: "store", port: 10000, start: "npx store --dir .store", path: "." }]);
+    assert.deepEqual(m.components.map((c) => [c.needs, c.services, c.reloads]), [[[], ["store"], true], [["a"], [], false]]);
+    assert.deepEqual(stages(m).map((c) => c.name), ["a", "b"]);
+    assert.deepEqual([m.fixedPorts, m.slot, m.components[0].serveUrl], [true, 0, "http://localhost:3000"], "no shift, whatever the slot asked");
+    assert.deepEqual(m.warnings, ['selo.yaml, service "store": unknown key "colour" (ignored)']);
+
+    write("services:\n  - {name: b, port: 1, start: s}\n");
+    assert.throws(() => readManifest(dir), /service "b" has the name of another service or component/);
+    write("services:\n  - {name: ../x, port: 1, start: s}\n");
+    assert.throws(() => readManifest(dir), /service #1 needs/);
+    write("services:\n  - {name: store, start: s}\n");
+    assert.throws(() => readManifest(dir), /service #1 needs/);
+    write("fixed_ports: yes\n");
+    assert.throws(() => readManifest(dir), /fixed_ports/);
+    write("");
+    assert.throws(() => readManifest(dir), /needs unknown component "store"/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

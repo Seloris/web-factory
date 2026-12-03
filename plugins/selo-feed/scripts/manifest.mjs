@@ -21,9 +21,10 @@ export const PRESETS = {
 export const ROLES = Object.keys(PRESETS.standard);
 export const COMMAND_KEYS = ["build", "test", "lint", "handoff", "prepare", "integration_tests", "serve", "demo"];
 // The keys the parser reads; any other is reported in `warnings`, never an error.
-export const MANIFEST_KEYS = ["selo", "name", "base_branch", "language", "components"];
+export const MANIFEST_KEYS = ["selo", "name", "base_branch", "language", "fixed_ports", "services", "components"];
+export const SERVICE_KEYS = ["name", "port", "start", "path"];
 export const COMPONENT_KEYS = ["name", "path", "handoff", "needs", "port", "demo_port", "url", "serve_url", "demo_url"];
-export const BLOCK_KEYS = ["kind", "stack", "skin", "layers", "commands", "logins", "port", "demo_port", "url", "serve_url", "demo_url"];
+export const BLOCK_KEYS = ["kind", "stack", "skin", "layers", "commands", "logins", "reloads", "port", "demo_port", "url", "serve_url", "demo_url"];
 
 // `port` and `demo_port` replace the 1.0 urls (selo 2.0 §4.8): a front with a `port` is browser-tested.
 // They are base ports: a run on slot n listens on base + 10 × n (scripts/run.mjs), and the urls follow.
@@ -251,7 +252,7 @@ export const resolveModels = (env = process.env, warnings = []) => {
 const readComponent = (root, c, warnings, slot) => {
   const file = join(root, c.path, "CLAUDE.md");
   warnings.push(...unknownKeys(c, COMPONENT_KEYS, `selo.yaml, component "${c.name}"`));
-  const base = { name: c.name, path: c.path, handoff: c.handoff ?? null, needs: c.needs ?? [], ...addresses(c, {}, slot), file: join(c.path, "CLAUDE.md") };
+  const base = { name: c.name, path: c.path, handoff: c.handoff ?? null, needs: c.needs ?? [], reloads: false, ...addresses(c, {}, slot), file: join(c.path, "CLAUDE.md") };
   if (!existsSync(file)) return { ...base, missingFile: true, kind: null, stack: null, skin: null, layers: [], commands: {}, logins: null };
   const block = fencedBlock(readFileSync(file, "utf8"), "component");
   if (block === null) return { ...base, missingFile: false, missingBlock: true, kind: null, stack: null, skin: null, layers: [], commands: {}, logins: null };
@@ -273,11 +274,28 @@ const readComponent = (root, c, warnings, slot) => {
     layers: Array.isArray(spec.layers) ? spec.layers.map(String) : [],
     commands,
     logins: spec.logins ?? null,
+    reloads: spec.reloads === true,
     ...where,
   };
 };
 
+// The processes the project needs that are not components (an emulator, a queue): a fixed port, one per repository.
+const services = (spec, names, warnings) => {
+  const list = spec.services ?? [];
+  if (!Array.isArray(list)) throw new Error("Manifest: `services` must be a list");
+  const taken = new Set(names);
+  return list.map((s, i) => {
+    // The name is also the record's file name.
+    if (!/^[\w.-]+$/.test(s?.name ?? "") || !Number.isInteger(s.port) || !s.start) throw new Error(`Manifest: service #${i + 1} needs \`name\` (letters, digits, - _ .), \`port\` and \`start\``);
+    if (taken.has(s.name)) throw new Error(`Manifest: service "${s.name}" has the name of another service or component`);
+    taken.add(s.name);
+    warnings.push(...unknownKeys(s, SERVICE_KEYS, `selo.yaml, service "${s.name}"`));
+    return { name: s.name, port: s.port, start: String(s.start), path: s.path ?? "." };
+  });
+};
+
 // `slot`: the run's slot (scripts/run.mjs), which shifts every url; the base ports stay as written.
+// `fixed_ports: true` (the project's commands ignore PORT): slot 0, whatever the caller asks.
 // `env`: where the person's models are read (resolveModels).
 export const readManifest = (dir = process.cwd(), { slot = 0, env = process.env } = {}) => {
   const root = findRoot(dir);
@@ -289,21 +307,32 @@ export const readManifest = (dir = process.cwd(), { slot = 0, env = process.env 
     ...unknownKeys(spec, MANIFEST_KEYS, "selo.yaml"),
     ...unknownKeys(spec.language, ["chat", "repo"], "selo.yaml, language"),
   ];
+  if (![undefined, null, true, false].includes(spec.fixed_ports)) throw new Error("Manifest: `fixed_ports` is true or false");
+  const fixedPorts = spec.fixed_ports === true;
+  if (fixedPorts) slot = 0;
   const components = spec.components.map((c, i) => {
     if (!c || !c.name || !c.path) throw new Error(`Manifest: component #${i + 1} needs \`name\` and \`path\``);
     return readComponent(root, c, warnings, slot);
   });
   const names = new Set(components.map((c) => c.name));
-  for (const c of components) for (const n of c.needs) if (!names.has(n)) throw new Error(`Manifest: component "${c.name}" needs unknown component "${n}"`);
+  const declared = services(spec, names, warnings);
+  // `needs` may name a service: split, so whatever follows `needs` (the stages, a run) meets components only.
+  for (const c of components) {
+    c.services = c.needs.filter((n) => declared.some((s) => s.name === n));
+    c.needs = c.needs.filter((n) => !c.services.includes(n));
+    for (const n of c.needs) if (!names.has(n)) throw new Error(`Manifest: component "${c.name}" needs unknown component "${n}"`);
+  }
   return {
     root,
     name: String(spec.name),
     // The plugin version that wrote or last updated the project (`setup`, `setup update`); null before 1.0.0.
     selo: spec["selo"] == null ? null : String(spec["selo"]),
     slot,
+    fixedPorts,
     baseBranch: spec.base_branch ? String(spec.base_branch) : "main",
     language: { chat: spec.language?.chat ?? "en", repo: spec.language?.repo ?? "en" },
     models: resolveModels(env, warnings),
+    services: declared,
     components,
     warnings,
   };
